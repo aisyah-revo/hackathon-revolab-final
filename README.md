@@ -91,6 +91,13 @@ right language already set, instead of a flat grid of cards to decode.
   qwen3` so `<think>` never leaks into what's spoken) in
   `app/content_scoring.py`, called over an OpenAI-compatible endpoint, with a
   neutral fallback if it's unreachable. No answer data leaves the stack.
+- Every report (Latihan analysis, the world-leader mimic report, The
+  Podium's meeting report) has a **"See a model answer"** button —
+  `suggest_reply()` in `app/content_scoring.py` writes a short, concrete
+  example answer to the exact question just asked, in the same language,
+  structured with PREP or STAR depending on the question type. On request
+  only, never computed eagerly, so it never slows down seeing your own
+  delivery numbers.
 
 ## Run it locally
 

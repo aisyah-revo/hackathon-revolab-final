@@ -432,6 +432,15 @@ function renderMeetingReport(r){
     </div>
 
     <div class="card">
+      <div class="section-head"><span class="section-title">Model answer</span></div>
+      <p class="sub" style="margin-top:0;">See a strong example answer to tonight's Table Topic.</p>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn btn-ghost" id="meetingModelBtn"><span class="btn-icon" data-icon="spark"></span> See a model answer</button>
+      </div>
+      <div class="callout callout-coach hidden" id="meetingModelBox" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
       <div class="section-head"><span class="section-title">Before the next meeting</span></div>
       <div class="notes-list">${evaluatorNotes(r).map(x=>`<p>${x}</p>`).join('')}</div>
       <div class="row" style="margin-top:18px;">
@@ -448,6 +457,30 @@ function renderMeetingReport(r){
   document.querySelector('.room').classList.add('report-mode');
   hydrateIcons();
   window.scrollTo(0,0);
+
+  const meetingBtn=$('meetingModelBtn'), meetingBox=$('meetingModelBox');
+  if(r.segments===0){ meetingBtn.classList.add('hidden'); }
+  else meetingBtn.onclick=async()=>{
+    meetingBtn.disabled=true; meetingBtn.textContent='Thinking of a model answer…';
+    try{
+      const f=new FormData();
+      f.append('question', r.topic.question);
+      f.append('transcript', r.turn_detail.map(t=>t.text||'').join(' '));
+      f.append('language', r.language);
+      const d=await (await fetch('/api/suggest-reply',{method:'POST',body:f})).json();
+      if(d.suggested_reply){
+        meetingBox.innerHTML=`<p style="margin:0 0 8px;">${d.suggested_reply}</p>${d.note?`<p class="muted" style="margin:0; font-size:0.85rem; font-weight:500;">${d.note}</p>`:''}`;
+        meetingBox.classList.remove('hidden');
+        meetingBtn.classList.add('hidden');
+      }else{
+        meetingBox.innerHTML=`<p style="margin:0;">${d.note||'Model answer unavailable right now.'}</p>`;
+        meetingBox.classList.remove('hidden');
+        meetingBtn.disabled=false; meetingBtn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again';
+      }
+    }catch(e){
+      meetingBtn.disabled=false; meetingBtn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again';
+    }
+  };
 }
 
 renderRoster(null);

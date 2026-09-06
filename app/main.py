@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from . import revolab_client
 from .analytics import analyze_delivery, build_feedback_text
-from .content_scoring import score_content
+from .content_scoring import score_content, suggest_reply
 from .conversation import generate_followup, generate_session_summary
 from .history import get_history, record_attempt
 from .discussion import TABLE_TOPICS, meeting_brief, topic_for
@@ -311,6 +311,20 @@ async def api_analyze_structure(transcript: str = Form(""), speaker_label: str =
     """The same LLM structural/rhetorical read used for the preset leaders,
     run on the learner's own transcript so the two are directly comparable."""
     return analyze_structure(transcript, speaker_label=speaker_label)
+
+
+@app.post("/api/suggest-reply")
+async def api_suggest_reply(
+    question: str = Form(""),
+    transcript: str = Form(""),
+    language: str = Form("en"),
+    category: str = Form(""),
+):
+    """A model answer to this exact question, on request — shown only when
+    the learner asks to see one, never computed eagerly on every submission
+    (that would slow down the one thing that must stay instant: seeing your
+    own delivery numbers)."""
+    return suggest_reply(question, transcript, language=language, category=category)
 
 
 @app.get("/api/random-topic")

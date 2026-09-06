@@ -359,6 +359,10 @@
       <div class="chips" id="contentChips" style="margin-top:14px;"></div>
       <div class="chips" id="phraseChips" style="margin-top:10px;"></div>
       <div class="phrase-note" id="phraseNote"></div>
+      <div class="row no-print" style="margin-top:14px;">
+        <button class="btn btn-ghost" id="modelAnswerBtn"><span class="btn-icon" data-icon="spark"></span> See a model answer</button>
+      </div>
+      <div class="callout callout-focus hidden" id="modelAnswerBox" style="margin-top:12px;"></div>
     </div>
 
     <div class="card">
@@ -467,6 +471,10 @@
       <div class="metric-grid hidden" id="mimicMetricGrid" style="margin-top:18px;"></div>
       <div id="mimicTechniques" style="margin-top:14px;"></div>
       <div class="notes-list hidden" id="mimicGaps" style="margin-top:10px;"></div>
+      <div class="row hidden" id="mimicModelRow" style="margin-top:14px;">
+        <button class="btn btn-ghost" id="mimicModelBtn"><span class="btn-icon" data-icon="spark"></span> See a model answer</button>
+      </div>
+      <div class="callout callout-focus hidden" id="mimicModelBox" style="margin-top:12px;"></div>
     </div>
 
     <div class="card hidden" id="compareCard">
@@ -490,6 +498,30 @@ let currentLanguage='en', currentPersona='coach', currentPrompt='', currentCateg
 let mode='practice', sessionResults=[], personasByCode={};
 let mediaRecorder=null, recordedChunks=[], isSubmitting=false;
 let lastRecordingUrl=null;
+let modelAnswerCtx=null;
+
+/* ---------- model answer — shown on request, never eagerly ---------- */
+async function fetchModelAnswer(btn, box, ctx){
+  if(!ctx || !ctx.question){ return; }
+  btn.disabled=true; btn.textContent='Thinking of a model answer…';
+  try{
+    const f=new FormData();
+    f.append('question',ctx.question); f.append('transcript',ctx.transcript||'');
+    f.append('language',ctx.language||'en'); f.append('category',ctx.category||'');
+    const d=await (await fetch('/api/suggest-reply',{method:'POST',body:f})).json();
+    if(d.suggested_reply){
+      box.innerHTML = `<p style="margin:0 0 8px;">${d.suggested_reply}</p>${d.note?`<p class="muted" style="margin:0; font-size:0.85rem;">${d.note}</p>`:''}`;
+      box.classList.remove('hidden');
+      btn.classList.add('hidden');
+    }else{
+      box.innerHTML = `<p class="muted" style="margin:0;">${d.note||'Model answer unavailable right now.'}</p>`;
+      box.classList.remove('hidden');
+      btn.disabled=false; btn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again';
+    }
+  }catch(e){
+    btn.disabled=false; btn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again';
+  }
+}
 let bmTheme=null, bmTargets=[], bmThemeId=null;
 
 /* modes that run a fixed sequence of questions ending in a report */
@@ -643,6 +675,7 @@ sessionNextBtn.onclick=()=>{
   if(mode==='bm_lisan'){ loadPrompt(); return; }
   loadFollowup(sessionResults[sessionResults.length-1]);
 };
+$('modelAnswerBtn').onclick=()=>fetchModelAnswer($('modelAnswerBtn'), $('modelAnswerBox'), modelAnswerCtx);
 hearBtn.onclick=()=>{ const p=$('promptPlayer');
   p.src=`/api/speak?text=${encodeURIComponent(currentPrompt)}&language=${currentLanguage}&persona=${currentPersona}`; p.play(); };
 $('replayBtn').onclick=()=>{
@@ -758,6 +791,10 @@ function renderAnalysis(d){
   setAvatar(noSpeech?'concerned':(score>=75?'happy':(score<50?'concerned':'idle')));
 
   $('analysisMeta').textContent = `${d.duration_s}s answer${d.detected_language?` · detected ${d.detected_language==='ms'?'Bahasa Malaysia':'English'}`:''}`;
+  $('modelAnswerBox').classList.add('hidden'); $('modelAnswerBox').innerHTML='';
+  $('modelAnswerBtn').disabled=false; $('modelAnswerBtn').classList.toggle('hidden', noSpeech);
+  $('modelAnswerBtn').innerHTML='<span class="btn-icon" data-icon="spark"></span> See a model answer';
+  modelAnswerCtx = {question: currentPrompt, transcript: d.transcript, language: d.detected_language||currentLanguage, category: currentCategory};
 
   // WPM shown against the 110–160 healthy speaking range, not as a naked number
   const wpmClamped=Math.max(60,Math.min(220,d.wpm));
@@ -1095,6 +1132,9 @@ function renderSpeechReport(d){
   $('mimicCaption').textContent='';
   $('mimicMicBtn').disabled=false;
   $('mimicMicBtn').innerHTML='<span class="btn-icon" data-icon="mic"></span> Start speaking';
+  $('mimicModelRow').classList.add('hidden');
+  $('mimicModelBox').classList.add('hidden'); $('mimicModelBox').innerHTML='';
+  $('mimicModelBtn').disabled=false; $('mimicModelBtn').innerHTML='<span class="btn-icon" data-icon="spark"></span> See a model answer';
   lastMimicAnalysis=null; lastMimicStructure=null;
   loadRandomTopic(d);
 }
@@ -1115,6 +1155,13 @@ async function loadRandomTopic(speaker){
 function renderMimicReport(d){
   $('mimicMetricGrid').innerHTML=deliveryMetricGrid(d);
   $('mimicMetricGrid').classList.remove('hidden');
+  if(d.tokens && d.tokens.length){
+    $('mimicModelRow').classList.remove('hidden');
+    $('mimicModelBtn').onclick=()=>fetchModelAnswer($('mimicModelBtn'), $('mimicModelBox'), {
+      question: lastTopic ? lastTopic.question : '', transcript: d.transcript||'',
+      language: d.detected_language||currentLanguage, category: 'Table Topic',
+    });
+  }
 }
 
 function renderCompare(){

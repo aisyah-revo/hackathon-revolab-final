@@ -106,3 +106,70 @@ def score_content(question: str, transcript: str, category: str = "", persona_to
         }
     except Exception:
         return dict(FALLBACK)
+
+
+REPLY_FALLBACK = {
+    "suggested_reply": "",
+    "note": "A model answer isn't available right now — the delivery and content feedback above still apply.",
+}
+
+
+def suggest_reply(question: str, transcript: str, language: str = "en", category: str = "") -> dict:
+    """A short model answer to this exact question, in the question's own
+    language — not generic advice, an actual example the learner can compare
+    their own answer against. On request only (never blocks a submission);
+    fails soft to a neutral note if the LLM is unreachable."""
+    if not question.strip():
+        return dict(REPLY_FALLBACK)
+
+    lang_name = "Bahasa Malaysia" if language == "ms" else "English"
+    is_behavioral = category.strip().lower() == "interview"
+    structure_hint = (
+        "Structure it with STAR: Situation, Task, Action, Result — make sure the Result is concrete."
+        if is_behavioral
+        else "Structure it with PREP: make the Point, give a Reason, add a concrete Example, then restate the Point to close."
+    )
+
+    prompt = (
+        f"Question: {question}\n"
+        f"(For context only, a learner's own attempt — do not quote or repeat it: "
+        f"\"{transcript[:400]}\")\n\n"
+        f"Write a strong MODEL answer to this exact question, in {lang_name}, as if spoken "
+        f"aloud — conversational, not written. Two to four sentences. {structure_hint} Be "
+        "specific and concrete — invent a plausible, realistic detail if needed, never vague "
+        "or generic.\n\n"
+        "Return ONLY a JSON object with keys: "
+        f"suggested_reply (the model answer, in {lang_name}), "
+        "note (one short sentence, in English, naming the technique this model answer uses "
+        "and why, e.g. 'Uses STAR and names a concrete Result instead of stopping at the Action.')."
+    )
+
+    try:
+        resp = requests.post(
+            f"{VLLM_BASE_URL}/v1/chat/completions",
+            json={
+                "model": VLLM_MODEL,
+                "messages": [
+                    {"role": "system", "content": "You are a strict JSON API. Reply with ONLY a JSON object, no markdown, no explanation. /no_think"},
+                    {"role": "user", "content": prompt},
+                ],
+                "max_tokens": 300,
+                "temperature": 0.4,
+            },
+            timeout=15,
+        )
+        resp.raise_for_status()
+        raw = strip_thinking(resp.json()["choices"][0]["message"]["content"])
+        match = _JSON_RE.search(raw)
+        if not match:
+            return dict(REPLY_FALLBACK)
+        parsed = json.loads(match.group(0))
+        reply = parsed.get("suggested_reply", "")
+        if not isinstance(reply, str) or not reply.strip():
+            return dict(REPLY_FALLBACK)
+        return {
+            "suggested_reply": reply.strip(),
+            "note": parsed.get("note", "") if isinstance(parsed.get("note", ""), str) else "",
+        }
+    except Exception:
+        return dict(REPLY_FALLBACK)
