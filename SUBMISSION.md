@@ -12,7 +12,7 @@
 | No RevoCall | ✅ LiveKit + custom Revolab plugins |
 | No forked internal codebase | ✅ Written from scratch |
 | ~10-slide PDF deck | ✅ `deck/Revolites-Hackathon-Residuals-Deck.pdf` — 10 slides, bilingual Toastmasters-club story, real product screenshots |
-| **Screen recording** | ❌ **TODO — needs your voice** |
+| **Screen recording** | ✅ **Draft rendered: `Residuals-Demo.mp4`** (3:27, AI-produced — see `tools/video/`). The "learner" voice in the meeting is real Malay TTS fed through the mic (a genuine STT session); re-record with your own voice via the same pipeline if preferred |
 | **Team name** | ❌ **TODO — deck/email say "Team Residuals"** |
 | Email to all 4 recipients | ❌ TODO |
 

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  :root{ --paper:#F1EEE7; --ink:#16232A; --amber:#D9840F; --panel:#12222A; }
+  *{ margin:0; box-sizing:border-box; }
+  body{ width:1600px; height:900px; overflow:hidden;
+    background:linear-gradient(115deg, rgba(217,132,15,.14) 0%, transparent 32%),
+               linear-gradient(295deg, rgba(15,107,92,.12) 0%, transparent 36%), var(--paper);
+    font-family:'Space Grotesk', 'Inter', sans-serif; color:var(--ink);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:34px; }
+  .badge{ font-family:'Space Mono',monospace; font-size:15px; font-weight:700; letter-spacing:.22em;
+    text-transform:uppercase; color:var(--amber); border:1.5px solid rgba(217,132,15,.5);
+    border-radius:5px; padding:7px 16px; background:rgba(217,132,15,.08); }
+  h1{ font-size:118px; font-weight:600; letter-spacing:-0.015em; line-height:1; }
+  h1 em{ font-style:normal; color:var(--amber); }
+  .tag{ font-size:29px; color:#49585F; max-width:56ch; text-align:center; line-height:1.5; font-weight:400; }
+  .cast{ display:flex; gap:16px; align-items:center; margin-top:8px; }
+  .dot{ width:46px; height:46px; border-radius:50%; display:grid; place-items:center;
+    color:#F1EEE7; font-weight:600; font-size:19px; font-family:'Space Grotesk',sans-serif; }
+  .plus{ font-family:'Space Mono',monospace; color:#49585F; font-size:20px; }
+  .foot{ position:absolute; bottom:44px; font-family:'Space Mono',monospace; font-size:15px;
+    letter-spacing:.14em; text-transform:uppercase; color:#5C6D74; }
+</style></head><body>
+  <div class="badge">Revolites Hackathon 2026</div>
+  <h1>Resi<em>du</em>als</h1>
+  <p class="tag">A speaking club that fits in your browser — drill your delivery alone,
+     then argue it out at a live Table Topics meeting with three AI Malaysians.</p>
+  <div class="cast">
+    <div class="dot" style="background:#D9840F">A</div><span class="plus">+</span>
+    <div class="dot" style="background:#8A5A1F">W</div><span class="plus">+</span>
+    <div class="dot" style="background:#0F6B5C">R</div><span class="plus">+</span>
+    <div class="dot" style="background:#2E7D5B; outline:2px dashed rgba(46,125,91,.6); outline-offset:4px">Y</div>
+  </div>
+  <div class="foot">Built on Revolab STT + TTS · Bahasa Malaysia &amp; English</div>
+</body></html>
