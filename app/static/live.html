@@ -384,33 +384,73 @@ async function startCall(){
     if(data.meeting) renderClubBrief(data.meeting);
 
     room=new Room();
+    window.__room = room;   // debug/inspection hook
     room.on(RoomEvent.TrackSubscribed,(track)=>{ if(track.kind===Track.Kind.Audio) track.attach($('agentAudio')); });
-    // The room's own lk.agent.state (published automatically by LiveKit
-    // Agents: idle / listening / thinking / speaking) drives the stage — not
-    // "who is emitting audio right now". That's what surfaces the real gap
-    // between you finishing a pass and Ahmad replying (Revolab STT's
-    // transcribe call, then the LLM, then TTS) as a visible "thinking" state
-    // instead of a silent, frozen-looking room. When the agent is listening,
-    // the floor is yours: your seat lights and the cast waits, dimmed.
-    function applyAgentState(state){
-      if(state==='speaking'){ setStageState('speaking'); startTalking(); return; }
-      setStageState(state==='thinking'?'thinking':'idle');
-      if(state==='listening') setActiveRole(-2);
+    // Two signals drive the stage:
+    //  - lk.agent.state (idle/listening/thinking/speaking) for motion, and
+    //  - active_role data messages for WHO has the floor.
+    // The agent state flaps to listening whenever the speaker pauses
+    // mid-sentence (VAD re-detection), which used to wipe a just-published
+    // role highlight; so a role message is held as pending and only applied
+    // once the agent actually starts thinking/speaking. While the cached
+    // opener plays (stage_state data), attribute flaps are ignored entirely.
+    let pendingRole=null, stageHold=false, yourTurnTimer=null;
+    function settleYourTurn(){
+      // pendingRole survives: the next thinking/speaking belongs to the role
+      // the agent already announced (the publish can land before the opener's
+      // closing cue), and every reply is preceded by a fresh role publish
+      stopTalking(); setStageState('idle'); setActiveRole(-2);
+    }
+    function scheduleYourTurn(){
+      // the agent-state flaps to listening on every mid-sentence pause —
+      // only settle into "your turn" if no thinking/speaking follows shortly
+      clearTimeout(yourTurnTimer);
+      yourTurnTimer=setTimeout(settleYourTurn, 600);
+    }
+    function applyAgentState(state, source){
+      if(state==='speaking'||state==='thinking'){
+        clearTimeout(yourTurnTimer);
+        if(pendingRole!=null) setActiveRole(pendingRole);
+        setStageState(state);
+        if(state==='speaking') startTalking(); else stopTalking();
+        return;
+      }
+      // listening → the floor is yours (debounced, and never while the
+      // cached opener is still speaking)
+      if(source==='attr' && stageHold) return;
+      stageHold=false;
+      scheduleYourTurn();
     }
     room.on(RoomEvent.ParticipantAttributesChanged,(changed,participant)=>{
       if(!participant.isAgent) return;
       const s=changed['lk.agent.state'];
-      if(s) applyAgentState(s);
+      if(s) applyAgentState(s,'attr');
     });
     room.on(RoomEvent.ParticipantConnected,(participant)=>{
       const s=participant.isAgent&&participant.attributes['lk.agent.state'];
-      if(s) applyAgentState(s);
+      if(s) applyAgentState(s,'attr');
     });
     // the agent announces role changes (host -> ah-counter -> evaluator) so
     // the right person steps forward on stage, in roster order
     room.on(RoomEvent.DataReceived,(payload,participant,kind,topic)=>{
+      if(topic==='stage_state'){
+        // the cached opener plays outside the TTS pipeline, so the agent
+        // tells us its speaking/listening transitions directly
+        try{
+          const st=JSON.parse(new TextDecoder().decode(payload)).state;
+          if(st==='speaking') stageHold=true;
+          applyAgentState(st,'data');
+        }catch(e){}
+        return;
+      }
       if(topic==='active_role'){
-        try{ setActiveRole(JSON.parse(new TextDecoder().decode(payload)).role_index); }catch(e){}
+        try{
+          pendingRole=JSON.parse(new TextDecoder().decode(payload)).role_index;
+          // the opener publishes speaking and its role in the same tick —
+          // if speech already began, light the speaker right away instead
+          // of waiting for a transition that already happened
+          if(stageHold) setActiveRole(pendingRole);
+        }catch(e){}
         return;
       }
       if(topic==='meeting_closed'){
@@ -428,6 +468,7 @@ async function startCall(){
       }catch(e){ console.error('could not parse meeting report', e); }
     });
     room.on(RoomEvent.Disconnected,()=>{
+      clearTimeout(yourTurnTimer); pendingRole=null;
       setStageState('idle'); setActiveRole(-1); stopTalking();
       if(reportShown()) return;   // the report replaced the stage — nothing to reset
       statusPill.classList.remove('live'); statusText.textContent='Meeting ended. Start another anytime.';

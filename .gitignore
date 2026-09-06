@@ -16,3 +16,4 @@ wheels/
 # runtime logs
 vllm.log
 *.log
+data/opener_cache/

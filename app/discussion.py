@@ -109,6 +109,121 @@ def topic_for(topic_index: int, language: str = "ms") -> dict:
     return {"theme": entry["theme"], "question": topic["question"]}
 
 
+# --------------------------------------------------------------------------
+# The host's opener, pre-generated and cached
+#
+# The first thing a learner hears at The Podium cannot depend on the two
+# flakiest links in the chain (a shared-GPU vLLM and the TTS API): if the
+# room opens in silence, the meeting feels broken no matter what follows.
+# So each topic's opener — the host's welcome + agenda + the Table Topic —
+# is generated once (LLM text, Revolab TTS audio) and stored on disk under
+# data/opener_cache/. The API server pre-warms every topic x language pair
+# at startup; the live agent plays the cached WAV directly as an audio
+# track on session start. Live generation remains as the fallback.
+# --------------------------------------------------------------------------
+import json  # noqa: E402
+import os  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+OPENER_CACHE_DIR = _PROJECT_ROOT / "data" / "opener_cache"
+
+# Same instruction the live on_enter path uses, so a cached opener and a
+# live opener are indistinguishable in character.
+def _opener_prompt(topic: dict, language: str) -> str:
+    lang_note = "in Bahasa Malaysia" if language == "ms" else "in English"
+    return (
+        f"You are {CLUB_ROLES[0]['name']}, the Toastmaster of the Evening, running the meeting "
+        f"{lang_note}. Open the meeting like a real emcee: welcome everyone warmly, "
+        "announce tonight's agenda in one breath (a Table Topic, then role reports), "
+        f"then present tonight's Table Topic — read this question out exactly: "
+        f"\"{topic['question']}\" — and hand the floor to the speaker with "
+        "encouragement. Four or five sentences total, no name prefix. /no_think"
+    )
+
+# A fixed template for the rare case where the LLM is unreachable when the
+# cache is being built — a warm, correct opener beats a silent room.
+_OPENER_TEMPLATE = {
+    "ms": (
+        "Selamat malam semua, dan selamat datang ke mesyuarat kelab kita malam ini. "
+        "Seperti biasa, kita ada satu Topik Meja untuk pembicara kita, diikuti laporan "
+        "Ah-Counter dan Evaluator. Topik malam ini: \"{q}\". Sila, puan-puan dan tuan-tuan, "
+        "podium adalah milik anda sekarang — kami semua sedia mendengar."
+    ),
+    "en": (
+        "Good evening everyone, and welcome to tonight's club meeting. As always, we have "
+        "one Table Topic for our speaker, followed by the Ah-Counter's and Evaluator's "
+        "reports. Tonight's topic: \"{q}\". Ladies and gentlemen, the podium is yours — "
+        "we're all listening."
+    ),
+}
+
+
+def opener_cache_paths(topic_index: int, language: str) -> tuple[Path, Path]:
+    stem = OPENER_CACHE_DIR / f"{language}_{topic_index % len(TABLE_TOPICS)}"
+    return stem.with_suffix(".wav"), stem.with_suffix(".txt")
+
+
+def get_cached_opener(topic_index: int, language: str) -> tuple[Path, Path] | None:
+    """(wav_path, txt_path) if this opener has been generated, else None."""
+    wav, txt = opener_cache_paths(topic_index, language)
+    if wav.exists() and txt.exists():
+        return wav, txt
+    return None
+
+
+def generate_opener(topic_index: int, language: str) -> tuple[Path, Path] | None:
+    """Generate + store one opener (skips if already cached). LLM for the
+    text with a fixed-template fallback, Revolab TTS for the voice. Returns
+    the paths, or None if TTS itself failed — the caller falls back to live
+    generation in that case."""
+    cached = get_cached_opener(topic_index, language)
+    if cached:
+        return cached
+
+    topic = topic_for(topic_index, language)
+    text = ""
+    try:
+        import requests
+
+        from .content_scoring import VLLM_BASE_URL, VLLM_MODEL, strip_thinking
+
+        resp = requests.post(
+            f"{VLLM_BASE_URL}/v1/chat/completions",
+            json={
+                "model": VLLM_MODEL,
+                "messages": [{"role": "user", "content": _opener_prompt(topic, language)}],
+                "temperature": 0.6,
+                "max_tokens": 220,
+            },
+            timeout=30,
+        )
+        resp.raise_for_status()
+        text = strip_thinking(resp.json()["choices"][0]["message"]["content"]).strip()
+    except Exception:
+        pass
+    if len(text) < 40:
+        text = _OPENER_TEMPLATE["ms" if language == "ms" else "en"].format(q=topic["question"])
+
+    try:
+        from . import revolab_client
+
+        audio = revolab_client.synthesize(
+            text=text, voice_id=CLUB_ROLES[0]["voice"], language=language, output_format="wav"
+        )
+    except Exception:
+        return None
+    if not audio or len(audio) < 1000:
+        return None
+
+    OPENER_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    wav, txt = opener_cache_paths(topic_index, language)
+    wav.write_bytes(audio)
+    txt.write_text(json.dumps({"text": text, "topic_index": topic_index, "language": language},
+                              ensure_ascii=False), encoding="utf-8")
+    return wav, txt
+
+
 def meeting_brief(topic: dict, language: str = "ms") -> dict:
     """Everything the browser shows on the pre-meeting card, in the room's
     language: the agenda, the Table Topic, and the roles in the room."""

@@ -20,7 +20,7 @@ from .analytics import analyze_delivery, build_feedback_text
 from .content_scoring import score_content, suggest_reply
 from .conversation import generate_followup, generate_session_summary
 from .history import get_history, record_attempt
-from .discussion import TABLE_TOPICS, meeting_brief, topic_for
+from .discussion import TABLE_TOPICS, generate_opener, meeting_brief, topic_for
 from .prompts import LANGUAGE_NAMES, PERSONAS, PROMPTS
 from .rhetoric_analysis import analyze_structure
 from .speech_analysis import PRESET_SPEAKERS, SpeechAnalysisError, analyze_preset
@@ -30,6 +30,27 @@ app = FastAPI(title="Residuals — Revolab Speaking Coach")
 logger = logging.getLogger("speakup")
 
 _voices_cache: list[dict] | None = None
+
+
+@app.on_event("startup")
+def _prewarm_openers() -> None:
+    """Pre-generate the Toastmaster's opener for every topic x language so a
+    meeting can always start with the host's voice, even if vLLM is hung on
+    a shared GPU or Revolab TTS blips at that exact moment. Background
+    thread: startup must not block on 8 LLM+TTS round trips."""
+    import threading
+
+    def _warm() -> None:
+        for idx in range(len(TABLE_TOPICS)):
+            for lang in ("ms", "en"):
+                try:
+                    done = generate_opener(idx, lang)
+                    logger.info("opener cache %s/%s: %s", lang, idx, "ready" if done else "FAILED")
+                except Exception:
+                    logger.exception("opener prewarm failed for %s/%s", lang, idx)
+
+    threading.Thread(target=_warm, name="opener-prewarm", daemon=True).start()
+
 
 
 def _get_voices() -> list[dict]:

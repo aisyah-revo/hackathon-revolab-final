@@ -27,6 +27,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+from livekit import rtc
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, cli
 from livekit.agents.llm import ChatMessage
 from livekit.plugins import openai as lk_openai
@@ -39,6 +40,7 @@ from .discussion import (
     SPEECH_WINDOW_S,
     TABLE_TOPICS,
     estimate_band,
+    get_cached_opener,
     meeting_instructions,
     topic_for,
 )
@@ -158,10 +160,12 @@ class ClubAgent(Agent):
     # bridges after these segment counts; role reports after the third
     BRIDGE_UNTIL = 3
 
-    def __init__(self, *, topic: dict, language: str):
+    def __init__(self, *, topic: dict, topic_index: int, language: str):
         self.topic = topic
+        self.topic_index = topic_index
         self.language = language
         self.user_segments = 0
+        self.opener_played_ratio = 0.0
         self.turn_scores: list[dict] = []
         self._spoken: list[str] = []   # every pass so far — content is judged cumulatively
         self._finale_started = False
@@ -216,7 +220,69 @@ class ClubAgent(Agent):
         )
 
     # ---- agenda ------------------------------------------------------------
-    async def on_enter(self) -> None:
+    async def _play_cached_opener(self, wav_path) -> None:
+        """Publish the pre-generated opener directly as an audio track — no
+        live LLM, no live TTS, nothing to hang. The stage lights come from our
+        own stage_state messages since the framework's speaking state only
+        covers generate_reply output. Fail-soft tail: even if the connection
+        blips mid-playback, the "your turn" cue still goes out — otherwise the
+        stage would ignore every listening signal for the rest of the meeting
+        — and opener_played_ratio tells the entrypoint whether a live
+        re-opener would just repeat a welcome the room already heard."""
+        import wave
+
+        room = self.session.room_io.room
+        await room.local_participant.publish_data(b'{"state":"speaking"}', topic="stage_state")
+        pushed, total = 0, 1
+        track = None
+        duration_s = 0.0
+        try:
+            with wave.open(str(wav_path), "rb") as w:
+                rate, channels = w.getframerate(), w.getnchannels()
+                duration_s = w.getnframes() / rate
+                total = w.getnframes()
+                source = rtc.AudioSource(sample_rate=rate, num_channels=channels)
+                track = rtc.LocalAudioTrack.create_audio_track("opener", source)
+                await room.local_participant.publish_track(
+                    track, rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE)
+                )
+                chunk_frames = rate // 50  # 20ms per capture
+                bytes_per_frame = 2 * channels
+                while True:
+                    raw = w.readframes(chunk_frames)
+                    if not raw:
+                        break
+                    # the final read can be a partial frame — AudioFrame's FFI
+                    # rejects byte counts that don't divide into whole samples
+                    usable = (len(raw) // bytes_per_frame) * bytes_per_frame
+                    if usable == 0:
+                        break
+                    frame = rtc.AudioFrame(
+                        data=raw[:usable], sample_rate=rate, num_channels=channels,
+                        samples_per_channel=usable // bytes_per_frame,
+                    )
+                    await source.capture_frame(frame)
+                    pushed += usable // bytes_per_frame
+                await source.wait_for_playout()
+        finally:
+            self.opener_played_ratio = pushed / total
+            if track:
+                try:
+                    await room.local_participant.unpublish_track(track)
+                except Exception:
+                    pass
+            try:
+                await room.local_participant.publish_data(
+                    b'{"state":"listening"}', topic="stage_state"
+                )
+            except Exception:
+                pass
+        logger.info(
+            "cached opener played %.0f%% (%.1fs of audio)",
+            100 * self.opener_played_ratio, duration_s,
+        )
+
+    async def _live_opener(self) -> None:
         self._set_voice(HOST, "opening the meeting")
         lang_note = "in Bahasa Malaysia" if self.language == "ms" else "in English"
         await self.session.generate_reply(
@@ -229,6 +295,15 @@ class ClubAgent(Agent):
                 "encouragement. Four or five sentences total, no name prefix. /no_think"
             )
         )
+
+    async def on_enter(self) -> None:
+        # on_enter runs before the room connects, so the cached opener can't
+        # publish its track from here — the entrypoint plays it right after
+        # connect. This hook only owns the fallback path.
+        if get_cached_opener(self.topic_index, self.language):
+            logger.info("cached opener present — playback starts once the room connects")
+            return
+        await self._live_opener()
 
     async def on_user_turn_completed(self, turn_ctx, new_message: ChatMessage) -> None:
         # once the role reports have begun the meeting is over — a late utterance
@@ -264,8 +339,29 @@ class ClubAgent(Agent):
         )
 
         if seg < self.BRIDGE_UNTIL:
-            # mid-speech: the host bridges, one line, and hands the floor back
-            self._set_voice(HOST, "bridging mid-speech")
+            # after the second pass the Ah-Counter jumps in with her live count
+            # mid-meeting — her actual job in a real club, and it means the
+            # learner hears a second voice (and sees a second face light up)
+            # before the formal reports, not only Ahmad throughout
+            if seg == 2:
+                try:
+                    self._set_voice(AH_COUNTER, "mid-meeting count")
+                    lang_name = "Bahasa Malaysia" if self.language == "ms" else "English"
+                    counts = [t["filler_count"] for t in self.turn_scores]
+                    pauses = sum(t["pause_count"] for t in self.turn_scores)
+                    await self.session.generate_reply(
+                        instructions=(
+                            f"You are {AH_COUNTER['name']}, tonight's Ah-Counter, speaking {lang_name}. "
+                            f"The speaker is mid-speech after {seg} passes. Jump in between passes like "
+                            "a real club Ah-Counter: state the exact running count from these measured "
+                            f"facts (filler words per pass so far: {counts}; long pauses: {pauses}), add one "
+                            "playful tease or one quick tip, then hand straight back to the host. Two or "
+                            "three sentences, warm and precise — never mocking. /no_think"
+                        )
+                    )
+                except Exception:
+                    logger.exception("mid-meeting Ah-Counter count failed — continuing with the bridge")
+                self._set_voice(HOST, "bridging mid-speech")
             wrap_cue = (
                 "Remind them gently that time is nearly up and invite one strong closing line."
                 if seg == self.BRIDGE_UNTIL - 1
@@ -413,7 +509,7 @@ async def entrypoint(ctx: JobContext) -> None:
         topic = topic_for(int(metadata.get("topic_index", 0)), language)
         # the host opens; ClubAgent swaps voices per role from here
         voice_id = HOST["voice"]
-        agent: Agent = ClubAgent(topic=topic, language=language)
+        agent: Agent = ClubAgent(topic=topic, topic_index=int(metadata.get("topic_index", 0)), language=language)
 
         # --- the meeting ends the way a meeting ends -------------------------
         # When the learner ends the session, the browser sends an "end" data
@@ -533,6 +629,25 @@ async def entrypoint(ctx: JobContext) -> None:
         # on_enter publishes before the room connects (no-op there); the
         # opener's stage highlight lands now, once the data channel is up
         agent._publish_active_role(HOST)
+        # the cached opener, if pre-generated, plays now — no live LLM/TTS in
+        # the learner's first impression of the room
+        cached = get_cached_opener(agent.topic_index, agent.language)
+        if cached:
+            try:
+                await agent._play_cached_opener(cached[0])
+            except Exception:
+                logger.exception(
+                    "cached opener playback failed (%.0f%% played)",
+                    100 * agent.opener_played_ratio,
+                )
+                # if nearly all of the opener already reached the room, a full
+                # live re-opener would repeat the welcome word-for-word —
+                # the meeting just carries on instead
+                if agent.opener_played_ratio < 0.8:
+                    try:
+                        await agent._live_opener()
+                    except Exception:
+                        logger.exception("live opener fallback failed too")
 
 
 if __name__ == "__main__":
