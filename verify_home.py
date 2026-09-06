@@ -3,6 +3,9 @@
 import sys
 from playwright.sync_api import sync_playwright
 
+from app.history import record_attempt, DB_PATH
+import sqlite3
+
 BASE = "http://localhost:8123"
 SHOT = "/mnt/data/tmp/claude-1003/-mnt-data-users-jupyter-hackathon-revolab-final/a94c9853-38c7-4bcd-b794-49a72b4155bb/scratchpad"
 
@@ -10,6 +13,14 @@ FAILS = []
 def ok(cond, name):
     print(("PASS " if cond else "FAIL ") + name)
     if not cond: FAILS.append(name)
+
+# Section A exercises the "real history already exists" state — seed it
+# ourselves rather than relying on whatever the demo DB happens to hold, and
+# wipe it back to empty afterward so the shared demo DB stays pristine.
+for _ in range(3):
+    record_attempt(mode="practice", language="en", question="seed", wpm=130,
+                    filler_count=3, clarity_pct=90, pause_count=0,
+                    content_score=75, score=78, detected_language="en")
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
@@ -65,7 +76,8 @@ with sync_playwright() as p:
         featCards: featGrid.querySelectorAll('.mode-card').length,
         featIsLive: !!featGrid.querySelector('[data-mode="muet_live"]'),
         progressBetween: featGrid.nextElementSibling.id === 'progressCard'
-          && document.querySelector('.drills-head').nextElementSibling === drills,
+          && !!(document.querySelector('.drills-head').compareDocumentPosition(drills)
+                & Node.DOCUMENT_POSITION_FOLLOWING),
         drillsHead: document.querySelector('.drills-head').textContent.trim(),
         cards,
         warmW: warm ? Math.round(warm.getBoundingClientRect().width) : 0,
@@ -218,6 +230,10 @@ with sync_playwright() as p:
        f"no console errors ({errs or 'none'})")
     ok(not bad404 or all("favicon" in u for u, _ in bad404), f"no real 404s ({bad404 or 'none'})")
     b.close()
+
+# Restore the demo DB to empty — we only seeded history for section A.
+with sqlite3.connect(DB_PATH) as _c:
+    _c.execute("DELETE FROM attempts")
 
 print()
 if FAILS:

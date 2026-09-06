@@ -14,7 +14,7 @@ The specific job the flagship surface solves: **a real speaking-club meeting is 
 
 ## Product Purpose
 
-Residuals is a **speaking coach, not a language-lesson app** — a Toastmasters-style speaking club on demand, in both of Malaysia's languages. It has the club's real ingredients — Latihan (solo speech drills), The Podium (a live club meeting: a Toastmaster of the Evening, a Table Topic, role reports), and Laporan (an evaluation after every pass: pace, fillers, hesitation pauses, clarity, content) — without the scheduling. The flagship mode is a live room simulation: Aiman opens the meeting and hands you tonight's Table Topic, you speak in passes with his bridges in between, and when you finish, Wei Ling (Ah-Counter) and Ravi (Evaluator) report on exactly what you said — every number grounded in what Revolab STT actually measured.
+Residuals is a **speaking coach, not a language-lesson app** — a Toastmasters-style speaking club on demand, in both of Malaysia's languages. It has the club's real ingredients — Latihan (solo speech drills), The Podium (a live club meeting: a Toastmaster of the Evening, a Table Topic, role reports), and Laporan (an evaluation after every pass: pace, fillers, hesitation pauses, clarity, content) — without the scheduling. The flagship mode is a live room simulation: Ahmad opens the meeting and hands you tonight's Table Topic, you speak in passes with his bridges in between, and when you finish, Wei Ling (Ah-Counter) and Ravi (Evaluator) report on exactly what you said — every number grounded in what Revolab STT actually measured.
 
 Success = a learner walks away from a meeting with a specific, evidenced thing to fix next time (not a vague "good job"), and comes back for the next meeting.
 
@@ -50,7 +50,7 @@ Existing speaking-practice tools (ELSA, Speak, Pingo-style apps) are 1-on-1 tuto
 
 - Product name: **Residuals**.
 - **Coach Maya** (warm, patient, genuinely helpful) is the lead — and only — coaching persona across every solo drill; there is no persona picker. (Mr. Rahman, a deliberately condescending alternate tone, still exists in `app/prompts.py` but isn't offered in the UI.)
-- The club's three roles have fixed characters that must be preserved across any redesign: **Aiman** — Toastmaster of the Evening, a warm, polished emcee who opens the meeting and hands the floor over; **Wei Ling** — Ah-Counter, precise and a little playful, reports the exact counts; **Ravi** — Evaluator, a proper Toastmasters evaluator who commends, recommends, and challenges. The human user is always tonight's Table Topics speaker.
+- The club's three roles have fixed characters that must be preserved across any redesign: **Ahmad** — Toastmaster of the Evening, a warm, polished emcee who opens the meeting and hands the floor over; **Wei Ling** — Ah-Counter, precise and a little playful, reports the exact counts; **Ravi** — Evaluator, a proper Toastmasters evaluator who commends, recommends, and challenges. The human user is always tonight's Table Topics speaker.
 - **Bilingual by design**: BM and English are equal citizens — same rooms, same voices, same metrics. Positioning copy must never frame English (or BM) as an afterthought.
 - Entrant: Aisyah Razak (aisyah.razak@revolab.ai), solo.
 
@@ -67,7 +67,7 @@ Existing speaking-practice tools (ELSA, Speak, Pingo-style apps) are 1-on-1 tuto
 2. **Speech only.** Every surface is built around the user's own spoken voice, transcribed and scored by Revolab STT. A feature that doesn't put the user's voice through STT — a vocabulary flashcard, a click-based quiz — doesn't belong in the product, no matter how useful it might be as language content; that's a different app.
 3. **The club is the hero, not the chrome.** The Podium is the one thing a learner cannot get anywhere else, at 2am, in either language; every surface should make that the obvious first thing to try.
 4. **Honest about estimates.** Level scores and AI feedback are framed as estimates/practice aids, never as official exam results.
-5. **Roles stay sharp.** Aiman/Wei Ling/Ravi at The Podium keep their distinct characters — do not homogenize them for politeness. Coach Maya leads every solo drill; her tone should stay warm and specific, not generic.
+5. **Roles stay sharp.** Ahmad/Wei Ling/Ravi at The Podium keep their distinct characters — do not homogenize them for politeness. Coach Maya leads every solo drill; her tone should stay warm and specific, not generic.
 6. **Never hard-fail on the optional LLM.** Content scoring, hosting, and bridges must degrade gracefully to deterministic behavior — the meeting keeps running and the report keeps being real either way.
 
 ## Accessibility & Inclusion

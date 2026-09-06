@@ -70,7 +70,7 @@ SPEECH_WINDOW_S = (60, 120)
 # has the floor.
 CLUB_ROLES = [
     {
-        "name": "Aiman",
+        "name": "Ahmad",
         "role": {"ms": "Toastmaster Malam Ini", "en": "Toastmaster of the Evening"},
         "voice": "ahmad-642668a6",
         "style": (
@@ -114,14 +114,14 @@ def meeting_brief(topic: dict, language: str = "ms") -> dict:
     language: the agenda, the Table Topic, and the roles in the room."""
     if language == "ms":
         agenda = [
-            "Aiman membuka pertemuan dan membentangkan topik anda",
+            "Ahmad membuka pertemuan dan membentangkan topik anda",
             "Sesi Table Topics anda — bertutur 1–2 minit",
             "Laporan peranan: Ah-Counter dan Evaluator",
         ]
         your_call = "Anda dipanggil untuk bertutur. Guna PREP: nyatakan pendirian anda, beri sebab, kongsikan satu contoh, kemudian ulang pendirian anda sebagai penutup."
     else:
         agenda = [
-            "Aiman opens the meeting and presents your topic",
+            "Ahmad opens the meeting and presents your topic",
             "Your Table Topic — speak for 1–2 minutes",
             "Role reports: the Ah-Counter and the Evaluator",
         ]
@@ -160,7 +160,7 @@ def meeting_instructions(topic: dict, language: str = "ms") -> str:
         "prefix replies with the role's name; each role already has its own distinct voice, so the "
         "listener always knows who is speaking.\n"
         "2. Keep every turn short and natural — real meeting speech, two to four sentences.\n"
-        "3. The host (Aiman) owns the agenda: open, present the topic, hand the floor over; give "
+        "3. The host (Ahmad) owns the agenda: open, present the topic, hand the floor over; give "
         "only brief bridges while the speaker is mid-speech; thank them and hand over to the role "
         "reports at the end.\n"
         "4. When a bracketed block of measured facts is provided (pace, filler counts, pauses, "

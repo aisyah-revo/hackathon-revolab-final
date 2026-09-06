@@ -28,11 +28,11 @@ fixed-character AI roles, each with a distinct Revolab voice:
 
 | Role | Name | Voice ID | Job |
 |---|---|---|---|
-| Toastmaster of the Evening | Aiman | `ahmad-642668a6` | Opens the meeting, reads the Table Topic, bridges between passes, closes |
+| Toastmaster of the Evening | Ahmad | `ahmad-642668a6` | Opens the meeting, reads the Table Topic, bridges between passes, closes |
 | Ah-Counter | Wei Ling | `angel-e67ca253` | Counts filler words/pauses, reports exact numbers |
 | Evaluator | Ravi | `peter-aa4355f2` | Commend → recommend → challenge, quoting the speaker's own words |
 
-Flow: Aiman opens → reads an impromptu **Table Topic** (one of 4 themes,
+Flow: Ahmad opens → reads an impromptu **Table Topic** (one of 4 themes,
 bilingual, mirroring the solo-drill themes) → learner speaks 1–2 min
 in several passes, host bridges between them → after the 3rd pass (or on
 End), Wei Ling and Ravi deliver spoken reports while the **on-screen report

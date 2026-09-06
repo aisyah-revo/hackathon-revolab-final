@@ -6,7 +6,7 @@
 <title>Residuals — improve your public speaking</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <script src="/icons.js"></script>
 <script src="/bm-content.js"></script>
@@ -17,7 +17,7 @@
     width:100%; background:var(--surface); border:1px solid var(--line);
     border-radius:var(--radius-lg); padding:30px 32px; text-align:left;
   }
-  .question-text{ font-family:'Newsreader',Georgia,serif; font-style:italic; font-size:clamp(1.4rem,2.8vw,1.95rem); font-weight:400; line-height:1.35; margin-top:10px; color:var(--ink); }
+  .question-text{ font-family:'Space Grotesk','Inter',sans-serif; font-style:normal; font-weight:500; font-size:clamp(1.4rem,2.8vw,1.95rem); line-height:1.35; margin-top:10px; color:var(--ink); }
 
   .orb-wrap{ position:relative; width:184px; height:184px; }
   /* a static berry ink ring — the world's material, not a spinner. It only
@@ -93,6 +93,7 @@
     background:var(--berry); color:var(--paper); font-size:0.66rem; font-weight:800;
     letter-spacing:.06em; text-transform:uppercase; padding:3px 10px; border-radius:999px;
   }
+  .recommended-why{ margin:10px 0 0 !important; font-size:0.82rem !important; font-style:italic; color:var(--berry-2) !important; font-weight:500 !important; }
 
   .lang-badge{ display:inline-flex; align-items:center; gap:3px; font-size:0.8em; }
   .lang-badge svg{ width:12px; height:12px; }
@@ -105,10 +106,10 @@
   .progress-flex{ display:flex; gap:30px; align-items:center; flex-wrap:wrap; }
   #trajectory{ flex:1 1 240px; height:88px; width:100%; }
   .progress-stats{ display:flex; align-items:center; gap:26px; }
-  .band-now #bandNow{ display:block; font-family:'Newsreader',Georgia,serif; font-weight:500; font-size:2.3rem; line-height:1; color:var(--berry-2); }
+  .band-now #bandNow{ display:block; font-family:'Space Grotesk','Inter',sans-serif; font-weight:500; font-size:2.3rem; line-height:1; color:var(--berry-2); }
   .band-now small{ display:block; font-size:0.72rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--text-3); margin-top:6px; }
   .progress-nums{ display:flex; gap:24px; }
-  .pnum b{ display:block; font-family:'Newsreader',Georgia,serif; font-weight:500; font-size:1.65rem; line-height:1; }
+  .pnum b{ display:block; font-family:'Space Grotesk','Inter',sans-serif; font-weight:500; font-size:1.65rem; line-height:1; }
   .pnum span{ display:block; font-size:0.76rem; color:var(--text-3); margin-top:4px; }
 
   /* home journey — the room is the destination, drills are grouped under one label */
@@ -217,14 +218,14 @@
           <span class="badge">Flagship · Live · BM &amp; EN</span>
           <div class="icon" data-icon="cap"></div>
           <h2>The Podium</h2>
-          <p>The Toastmasters meeting that fits in your browser. Aiman hosts and calls you to the floor with a Table Topic; speak for 1–2 minutes and the meeting reports back — Wei Ling's Ah-Counter counts, Ravi evaluates, all in their own Revolab voices.</p>
+          <p>The Toastmasters meeting that fits in your browser. Ahmad hosts and calls you to the floor with a Table Topic; speak for 1–2 minutes and the meeting reports back — Wei Ling's Ah-Counter counts, Ravi evaluates, all in their own Revolab voices.</p>
           <span class="feat-cta">Join the meeting →</span>
         </div>
         <div class="feat-cast">
-          <div class="cast"><span class="cast-av" style="background:#A8264B">A</span><span><b>Aiman</b><small>Toastmaster of the Evening</small></span></div>
+          <div class="cast"><span class="cast-av" style="background:#D9840F">A</span><span><b>Ahmad</b><small>Toastmaster of the Evening</small></span></div>
           <div class="cast"><span class="cast-av" style="background:#8A5A1F">W</span><span><b>Wei Ling</b><small>Ah-Counter</small></span></div>
-          <div class="cast"><span class="cast-av" style="background:#5B3A52">R</span><span><b>Ravi</b><small>Evaluator</small></span></div>
-          <div class="cast cast-you"><span class="cast-av" style="background:#3F7A56">Y</span><span><b>You</b><small>Table Topics speaker</small></span></div>
+          <div class="cast"><span class="cast-av" style="background:#0F6B5C">R</span><span><b>Ravi</b><small>Evaluator</small></span></div>
+          <div class="cast cast-you"><span class="cast-av" style="background:#2E7D5B">Y</span><span><b>You</b><small>Table Topics speaker</small></span></div>
         </div>
       </div>
     </button>
@@ -250,6 +251,7 @@
     <span class="section-title">Build what the room measures</span>
     <span class="muted">every attempt feeds the same trajectory</span>
   </div>
+  <p class="muted" style="margin-top:8px; margin-bottom:16px; max-width:60ch;">Solo drills — practice alone first, then take what you build here up to <b>The Podium</b> above.</p>
 
   <div class="mode-grid" id="drillsGrid" style="margin-top:14px;">
     <button class="mode-card" data-mode="session">
@@ -318,10 +320,10 @@
         <svg class="avatar-face" viewBox="0 0 200 200" aria-hidden="true">
           <defs>
             <radialGradient id="faceGradCoach" cx="35%" cy="30%" r="85%">
-              <stop offset="0%" stop-color="#F0A8BE"/><stop offset="100%" stop-color="#A8264B"/>
+              <stop offset="0%" stop-color="#F5D9A6"/><stop offset="100%" stop-color="#D9840F"/>
             </radialGradient>
             <radialGradient id="faceGradPanel" cx="35%" cy="30%" r="85%">
-              <stop offset="0%" stop-color="#E4C48F"/><stop offset="100%" stop-color="#6B4014"/>
+              <stop offset="0%" stop-color="#9CC9BE"/><stop offset="100%" stop-color="#0F6B5C"/>
             </radialGradient>
           </defs>
           <circle id="avatarFaceCircle" cx="100" cy="102" r="78" fill="url(#faceGradCoach)"/>
@@ -1305,23 +1307,29 @@ $('onboardLangEn').onclick=()=>pickOnboardLang('en');
 $('onboardBack').onclick=()=>{ $('onboardStep2').classList.add('hidden'); $('onboardStep1').classList.remove('hidden'); };
 
 const ONBOARD_KEY='residuals_onboarded';
-function goToHomeWithRecommendation(recommendedMode){
+function goToHomeWithRecommendation(recommendedMode, whyText){
   localStorage.setItem(ONBOARD_KEY,'1');
   show(homeView);
   loadHistory();
-  document.querySelectorAll('.mode-card.recommended').forEach(c=>c.classList.remove('recommended'));
+  document.querySelectorAll('.mode-card.recommended').forEach(c=>{ c.classList.remove('recommended'); const w=c.querySelector('.recommended-why'); if(w) w.remove(); });
   const target=document.querySelector(`#drillsGrid .mode-card[data-mode="${recommendedMode}"]`);
   if(target){
     target.classList.add('recommended');
+    if(whyText){
+      const why=document.createElement('p');
+      why.className='recommended-why';
+      why.textContent=`Because you told us: “${whyText}.”`;
+      target.appendChild(why);
+    }
     setTimeout(()=>target.scrollIntoView({behavior:'smooth', block:'center'}), 60);
   }
 }
 document.querySelectorAll('#onboardGoals .mode-card').forEach(card=>{
   card.onclick=()=>{
     const g=card.dataset.goal;
-    if(g==='fillers'){ goToHomeWithRecommendation('practice'); return; }
-    if(g==='interview'){ goToHomeWithRecommendation('session'); return; }
-    if(g==='structure'){ goToHomeWithRecommendation(onboardLang==='ms' ? 'bm_lisan' : 'speech_analysis'); }
+    if(g==='fillers'){ goToHomeWithRecommendation('practice', 'cut down filler words'); return; }
+    if(g==='interview'){ goToHomeWithRecommendation('session', 'handle interview questions'); return; }
+    if(g==='structure'){ goToHomeWithRecommendation(onboardLang==='ms' ? 'bm_lisan' : 'speech_analysis', 'structure my sentences'); }
   };
 });
 $('onboardSkip').onclick=()=>{ localStorage.setItem(ONBOARD_KEY,'1'); show(homeView); loadHistory(); };

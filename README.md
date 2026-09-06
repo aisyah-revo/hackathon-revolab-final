@@ -8,8 +8,8 @@ English-only and scheduled. Speaking BM is graded at school, tested again for
 university, and it's the interview language for government service.
 
 Residuals is the club you can open at 2am, in either language. **Three AI
-Malaysians — Aiman, Wei Ling and Ravi** — run a real club meeting with you:
-Aiman opens the night and hands you tonight's Table Topic, you speak in
+Malaysians — Ahmad, Wei Ling and Ravi** — run a real club meeting with you:
+Ahmad opens the night and hands you tonight's Table Topic, you speak in
 passes with his bridges in between, then Wei Ling delivers the Ah-Counter's
 count and Ravi delivers a proper commend–recommend–challenge evaluation. It's
 a continuous voice call, not push-to-talk: every pass you speak is
@@ -31,7 +31,7 @@ vocabulary flashcards, no click-through quizzes. *Drill it alone, then prove
 it live*:
 
 - **The Podium** (`/live.html`) — the headline feature. A live
-  club meeting: Aiman (Toastmaster of the Evening) opens, reads your Table
+  club meeting: Ahmad (Toastmaster of the Evening) opens, reads your Table
   Topic, and hands you the floor for one to two minutes across several
   passes, bridging between them; after your third pass (or when you end the
   meeting) Wei Ling (Ah-Counter) and Ravi (Evaluator) report on what you
@@ -86,7 +86,7 @@ a report's drill button) always bypasses it too.
     draws the actual speech timeline from the same segments)
   - clarity from `confidence` — no LLM judgment involved in that half
 - **TTS** (`nada-1.0-pro`) is every voice in the product: the coach, the
-  question prompts, and a distinct voice per club role (Aiman/host, Wei
+  question prompts, and a distinct voice per club role (Ahmad/host, Wei
   Ling/Ah-Counter, Ravi/Evaluator), swapped per turn. Uses `stream: true`
   end to end — the browser's `<audio>` element hits `/api/speak` and starts
   playing as Revolab produces audio (measured ~0.5s to first byte vs ~1.2s
@@ -149,7 +149,7 @@ The club's "brain" (hosting, bridges, role reports) and content scoring
 expect an OpenAI-compatible chat-completions endpoint at
 `http://localhost:8850` serving `Qwen/Qwen3-8B` (override with
 `VLLM_BASE_URL` / `VLLM_MODEL`). If that server is down the app fails soft —
-Aiman still hands the floor over via a stage direction and the meeting still
+Ahmad still hands the floor over via a stage direction and the meeting still
 runs, and content scoring returns a neutral score — while the Revolab STT/TTS
 loop and every measured number stay real.
 
