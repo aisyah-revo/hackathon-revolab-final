@@ -1,0 +1,43 @@
+{
+ "band": "B2",
+ "band_label": "Pengguna mahir \u00b7 proficient user",
+ "delivery": 100,
+ "content": 58,
+ "overall": 81,
+ "segments": 2,
+ "language": "ms",
+ "topic": {
+  "theme": "Kesihatan",
+  "question": "Bagaimana rakyat Malaysia boleh hidup lebih sihat tanpa membeli apa-apa? Kongsikan idea anda."
+ },
+ "speech_seconds": 32,
+ "window": [
+  60,
+  120
+ ],
+ "avg": {
+  "wpm": 143,
+  "filler_count": 0,
+  "pause_count": 0,
+  "clarity_pct": 100,
+  "content_score": 58
+ },
+ "turn_detail": [
+  {
+   "text": "dulu minuman Kawalan tekanan juga penting kerana jiwa yang sihat bermula dengan tidur yang cukup. Jadi, saya percaya gaya hidup sihat bermula dengan tabiat harian, bukan dengan wan",
+   "wpm": 141,
+   "filler_count": 0,
+   "pause_count": 0,
+   "clarity_pct": 100,
+   "content_score": 45
+  },
+  {
+   "text": "satu Pada pendapat saya, rakyat Malaysia boleh hidup lebih sihat tanpa membeli apa-apa kerana banyak cara percuma ada di sekeliling kita. Sebagai contoh, setiap pagi kita boleh ber",
+   "wpm": 145,
+   "filler_count": 0,
+   "pause_count": 0,
+   "clarity_pct": 99,
+   "content_score": 70
+  }
+ ]
+}

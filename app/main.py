@@ -20,7 +20,7 @@ from .analytics import analyze_delivery, build_feedback_text
 from .content_scoring import score_content
 from .conversation import generate_followup, generate_session_summary
 from .history import get_history, record_attempt
-from .discussion import DISCUSSION_TOPICS, SIM_CANDIDATES, USER_OPTION, topic_for
+from .discussion import TABLE_TOPICS, meeting_brief, topic_for
 from .prompts import LANGUAGE_NAMES, PERSONAS, PROMPTS
 
 app = FastAPI(title="Revolab Speaking Coach")
@@ -63,7 +63,7 @@ def _voice_id(persona: str, language: str) -> str:
 
 
 @app.post("/api/livekit-token")
-def api_livekit_token(persona: str = "coach", language: str = "en", mode: str = "coach"):
+def api_livekit_token(persona: str = "coach", language: str = "en", mode: str = "coach", topic: int | None = None):
     """Mints a LiveKit token that also dispatches our real-time voice agent
     (app/live_agent.py, worker name "speakup-coach") into a fresh room, so the
     browser can join and immediately start a live, continuous conversation —
@@ -76,12 +76,17 @@ def api_livekit_token(persona: str = "coach", language: str = "en", mode: str = 
     room_name = f"speakup-{uuid.uuid4().hex[:10]}"
     identity = f"user-{uuid.uuid4().hex[:8]}"
 
-    # For the group discussion the topic is chosen here, not in the agent, so
-    # the topic card the learner reads on screen is guaranteed to be the same
-    # one the simulated partners are discussing — in the room's language.
-    topic_index = random.randrange(len(DISCUSSION_TOPICS)) if mode == "discussion" else 0
-    dispatch_metadata = {"persona": persona, "language": language, "mode": mode}
-    if mode == "discussion":
+    # For the club meeting the Table Topic is chosen here, not in the agent,
+    # so the agenda card the learner reads on screen is guaranteed to be the
+    # same topic the club speaks to — in the room's language. An explicit
+    # ?topic= pins it (teacher deep links: /live.html?topic=2&language=ms).
+    is_club = mode in ("club", "discussion")
+    if is_club:
+        topic_index = topic if topic is not None else random.randrange(len(TABLE_TOPICS))
+    else:
+        topic_index = 0
+    dispatch_metadata = {"persona": persona, "language": language, "mode": "club" if is_club else mode}
+    if is_club:
         dispatch_metadata["topic_index"] = topic_index
 
     token = (
@@ -117,19 +122,9 @@ def api_livekit_token(persona: str = "coach", language: str = "en", mode: str = 
         "mode": mode,
     }
 
-    if mode == "discussion":
+    if is_club:
         topic = topic_for(topic_index, language)
-        payload["topic"] = {
-            "situation": topic["situation"],
-            "question": topic["question"],
-            "options": topic["options"],
-            "your_option": USER_OPTION,
-            "your_stance": topic["options"][USER_OPTION],
-            "candidates": [
-                {"name": c["name"], "option": c["option"], "stance": topic["options"][c["option"]]}
-                for c in SIM_CANDIDATES
-            ],
-        }
+        payload["meeting"] = meeting_brief(topic, language)
 
     return payload
 

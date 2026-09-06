@@ -1,235 +1,212 @@
-"""Group-discussion content and simulated conversation partners.
+"""Speaking-club content: the Toastmasters-style room simulation.
 
-The centrepiece of SpeakUp is the bualan kumpulan — a live group discussion
-you practise in Bahasa Malaysia (or English) with three simulated Malaysians,
-Aiman, Wei Ling and Ravi. Each defends a different option on a Malaysian
-theme, so the learner has to do the thing no solo drill can train: hold a
-real conversation — come in, respond by name, defend a position, and work
-toward a consensus.
+The centrepiece of SpeakUp is Malam Kelab — club night. A live, structured
+meeting in Bahasa Malaysia (or English) with the ingredients a Toastmasters
+meeting has: a Toastmaster of the Evening to host, a Table Topic the learner
+is called on to speak to, and the role reports that follow — an Ah-Counter
+who counted every "um", and an Evaluator who commends, recommends and
+challenges. Those reports are grounded in what Revolab STT actually measured
+during the speech, never invented.
 
 Topics mirror the Belajar BM lesson themes (Alam Sekitar, Teknologi,
 Pendidikan, Kesihatan) so the journey is coherent: learn the vocabulary in
-the lesson, then discuss that same theme live. Each topic carries both
-language variants; the token endpoint picks the one matching the room's
-language.
+the lesson, then give an impromptu speech on that same theme live. Each
+topic carries both language variants; the token endpoint picks the one
+matching the room's language.
 
 Scoring note: the reported level is an estimate on a CEFR-style ladder
-(A1–C1), derived from measured delivery (fluency, clarity, content) plus
-participation — it is labelled an estimate everywhere it is shown.
+(A1–C1), derived from measured delivery plus content — labelled an estimate
+everywhere it is shown.
 """
 
-# One discussion topic per Belajar BM theme, each in both languages. Same
-# shape in either language: a situation, a question, four options — one per
-# speaker — and the group works toward a consensus.
-DISCUSSION_TOPICS = [
+# One Table Topic per Belajar BM theme, each in both languages. Open,
+# opinion-shaped questions — the kind you can hold a room with for one to
+# two minutes without preparation.
+TABLE_TOPICS = [
     {
         "theme": "Alam Sekitar",
         "ms": {
-            "situation": "Sekolah anda menganjurkan kempen 'Sayangi Alam Sekitar'.",
-            "question": "Antara cadangan berikut, yang manakah paling berkesan untuk menjayakan kempen ini?",
-            "options": {
-                "A": "Kotak kitar semula di setiap kelas",
-                "B": "Program menanam pokok di kawasan sekolah",
-                "C": "Kuiz kesedaran alam sekitar untuk semua pelajar",
-                "D": "Gotong-royong membersihkan kawasan sekolah",
-            },
+            "question": "Jika anda boleh selesaikan satu masalah alam sekitar di Malaysia dalam semalam, yang mana satu anda pilih — dan kenapa?",
         },
         "en": {
-            "situation": "Your school is running a 'Love Our Environment' campaign.",
-            "question": "Which of these suggestions would make the campaign most successful?",
-            "options": {
-                "A": "Recycling boxes in every classroom",
-                "B": "A tree-planting programme around the school",
-                "C": "An environmental awareness quiz for all students",
-                "D": "A gotong-royong clean-up of the school grounds",
-            },
+            "question": "If you could fix one environmental problem in Malaysia overnight, which would you pick — and why?",
         },
     },
     {
         "theme": "Teknologi",
         "ms": {
-            "situation": "Penggunaan telefon pintar di kalangan pelajar semakin meluas.",
-            "question": "Apakah cara paling berkesan untuk memastikan telefon pintar memberi manfaat kepada pelajar?",
-            "options": {
-                "A": "Menggunakannya sebagai alat pembelajaran dalam kelas",
-                "B": "Menghadkan masa penggunaan setiap hari",
-                "C": "Aplikasi kawalan penggunaan oleh ibu bapa",
-                "D": "Melarangnya sepenuhnya di sekolah",
-            },
+            "question": "Telefon pintar: alat belajar atau punca gangguan? Berikan pendapat anda dengan satu contoh.",
         },
         "en": {
-            "situation": "Smartphone use among students is growing rapidly.",
-            "question": "What is the most effective way to ensure smartphones benefit students?",
-            "options": {
-                "A": "Using them as a learning tool in class",
-                "B": "Limiting daily screen time",
-                "C": "Parental-control apps on student phones",
-                "D": "Banning them completely in school",
-            },
+            "question": "Smartphones: learning tool or distraction? Make your case with one example.",
         },
     },
     {
         "theme": "Pendidikan",
         "ms": {
-            "situation": "Kementerian Pendidikan ingin meningkatkan penguasaan bahasa Inggeris di sekolah.",
-            "question": "Antara langkah berikut, yang manakah paling berkesan?",
-            "options": {
-                "A": "Kelas tambahan selepas waktu sekolah",
-                "B": "Program bahasa bersama penutur jati",
-                "C": "Aktiviti bahasa seperti drama dan debat",
-                "D": "Menonton rancangan bahasa Inggeris di rumah",
-            },
+            "question": "Apakah satu kemahiran yang patut diajar di semua sekolah tetapi belum diajar? Mengapa ia penting?",
         },
         "en": {
-            "situation": "The Ministry of Education wants to raise English proficiency in schools.",
-            "question": "Which of these steps would be most effective?",
-            "options": {
-                "A": "Extra classes after school hours",
-                "B": "A language programme with native speakers",
-                "C": "Language activities like drama and debate",
-                "D": "Watching English programmes at home",
-            },
+            "question": "What is one skill every school should teach but doesn't? Why does it matter?",
         },
     },
     {
         "theme": "Kesihatan",
         "ms": {
-            "situation": "Masalah obesiti di kalangan rakyat Malaysia semakin membimbangkan.",
-            "question": "Antara langkah berikut, yang manakah paling berkesan untuk menggalakkan gaya hidup sihat?",
-            "options": {
-                "A": "Kempen senaman di taman awam",
-                "B": "Pendidikan pemakanan di sekolah",
-                "C": "Cukai ke atas minuman bergula",
-                "D": "Program sukan untuk seluruh komuniti",
-            },
+            "question": "Bagaimana rakyat Malaysia boleh hidup lebih sihat tanpa membeli apa-apa? Kongsikan idea anda.",
         },
         "en": {
-            "situation": "Obesity among Malaysians is increasingly worrying.",
-            "question": "Which of these measures would best encourage a healthy lifestyle?",
-            "options": {
-                "A": "Exercise campaigns in public parks",
-                "B": "Nutrition education in schools",
-                "C": "A tax on sugary drinks",
-                "D": "Community-wide sports programmes",
-            },
+            "question": "How can Malaysians live healthier without spending a sen? Share your idea.",
         },
     },
 ]
 
-# The three simulated discussion partners. Distinct voices matter more than
-# distinct names here — a group discussion only feels real if the other
-# speakers are audibly different people.
-SIM_CANDIDATES = [
+# Table Topics run one to two minutes — the on-screen brief tells the
+# learner the same window the Timer role reports against.
+SPEECH_WINDOW_S = (60, 120)
+
+# The three club roles, one Revolab voice each. Distinct voices carry the
+# meeting: you always know whether the host, the Ah-Counter or the Evaluator
+# has the floor.
+CLUB_ROLES = [
     {
         "name": "Aiman",
-        "option": "A",
+        "role": {"ms": "Toastmaster Malam Ini", "en": "Toastmaster of the Evening"},
         "voice": "ahmad-642668a6",
         "style": (
-            "confident and well-structured; opens strongly, signposts points clearly "
-            "('Pertama... Kedua...' / 'Firstly... Secondly...'), and tends to speak "
-            "a little longer than needed"
+            "warm, polished emcee; opens the meeting with energy, keeps the "
+            "agenda moving, makes the speaker feel like the star of the room"
         ),
     },
     {
         "name": "Wei Ling",
-        "option": "B",
+        "role": {"ms": "Ah-Counter", "en": "Ah-Counter"},
         "voice": "angel-e67ca253",
         "style": (
-            "collaborative and polite; builds on what others said, often agreeing partly "
-            "before adding her own point, and invites quieter members to speak"
+            "precise and a little playful; delights in the exact count, reports "
+            "numbers like a friendly auditor — never mocking, always encouraging"
         ),
     },
     {
         "name": "Ravi",
-        "option": "C",
+        "role": {"ms": "Evaluator", "en": "Evaluator"},
         "voice": "peter-aa4355f2",
         "style": (
-            "challenging and direct; plays devil's advocate, questions weak reasoning, "
-            "and pushes others to justify their claims with examples"
+            "a proper Toastmasters evaluator: commends two specific things, "
+            "recommends one or two concrete improvements, ends with a challenge "
+            "for the next speech — specific, never generic"
         ),
     },
 ]
 
-# The user always argues option D, so all four positions are covered exactly
-# once — everyone at the table has something to defend.
-USER_OPTION = "D"
-
 
 def topic_for(topic_index: int, language: str = "ms") -> dict:
-    """The topic fields in the room's language ('ms' gives the Bahasa Malaysia
+    """The Table Topic in the room's language ('ms' gives the Bahasa Malaysia
     variant; anything else English) — same index the agent receives, so the
-    on-screen topic card and the discussion always agree."""
-    entry = DISCUSSION_TOPICS[topic_index % len(DISCUSSION_TOPICS)]
-    return entry["ms"] if language == "ms" else entry["en"]
+    on-screen brief and the meeting always agree."""
+    entry = TABLE_TOPICS[topic_index % len(TABLE_TOPICS)]
+    topic = entry["ms"] if language == "ms" else entry["en"]
+    return {"theme": entry["theme"], "question": topic["question"]}
 
 
-def format_topic_brief(topic: dict) -> str:
-    """The written topic card the learner reads before the discussion starts."""
-    lines = [topic["situation"], topic["question"], ""]
-    for key, value in topic["options"].items():
-        lines.append(f"{key}. {value}")
-    return "\n".join(lines)
+def meeting_brief(topic: dict, language: str = "ms") -> dict:
+    """Everything the browser shows on the pre-meeting card, in the room's
+    language: the agenda, the Table Topic, and the roles in the room."""
+    if language == "ms":
+        agenda = [
+            "Aiman membuka pertemuan dan membentangkan topik anda",
+            "Sesi Table Topics anda — bertutur 1–2 minit",
+            "Laporan peranan: Ah-Counter dan Evaluator",
+        ]
+        your_call = "Anda dipanggil untuk bertutur. Bina hujah anda dengan satu pembuka, satu contoh, satu penutup."
+    else:
+        agenda = [
+            "Aiman opens the meeting and presents your topic",
+            "Your Table Topic — speak for 1–2 minutes",
+            "Role reports: the Ah-Counter and the Evaluator",
+        ]
+        your_call = "You're on next. Structure it: one opening, one example, one close."
+    return {
+        "theme": topic["theme"],
+        "question": topic["question"],
+        "window": f"{SPEECH_WINDOW_S[0]//60}–{SPEECH_WINDOW_S[1]//60} min",
+        "agenda": agenda,
+        "your_call": your_call,
+        "roles": [
+            {"name": r["name"], "role": r["role"]["ms" if language == "ms" else "en"]}
+            for r in CLUB_ROLES
+        ],
+    }
 
 
-def discussion_instructions(topic: dict, language: str = "ms") -> str:
-    """System instructions for the live agent running the group discussion,
-    playing all three simulated partners."""
+def meeting_instructions(topic: dict, language: str = "ms") -> str:
+    """System instructions for the live agent running the club meeting,
+    playing the three roles."""
     lang_name = "Bahasa Malaysia" if language == "ms" else "English"
     roster = "\n".join(
-        f"- {c['name']} (argues option {c['option']}: {topic['options'][c['option']]}) — {c['style']}"
-        for c in SIM_CANDIDATES
+        f"- {r['name']} — {r['role'][language if language in ('ms', 'en') else 'en']}: {r['style']}"
+        for r in CLUB_ROLES
     )
     return (
-        f"You are running a group discussion practice session in {lang_name}, for someone "
-        "learning to speak the language. Four people are at the table: each defends a "
-        "different option, then the group works toward a shared decision over 8 to 12 minutes.\n\n"
-        f"TOPIC\n{format_topic_brief(topic)}\n\n"
-        f"You play THREE of the participants:\n{roster}\n\n"
-        f"The human user is the fourth participant and argues option {USER_OPTION}: "
-        f"{topic['options'][USER_OPTION]}.\n\n"
+        f"You are running a Toastmasters-style speaking-club meeting in {lang_name}, for someone "
+        "learning to speak the language. The learner is tonight's Table Topics speaker; you play "
+        "the three club roles.\n\n"
+        f"TABLE TOPIC (the speech question): {topic['question']}\n\n"
+        f"ROLES:\n{roster}\n\n"
+        "THE LEARNER — the human user — is the speaker. They will give an impromptu speech of one "
+        "to two minutes, in several passes; between passes the host gives a one-line bridge.\n\n"
         "RULES:\n"
-        "1. Speak as EXACTLY ONE participant per turn. Always begin your reply with that "
-        "person's name followed by a colon, e.g. 'Aiman: ...'. Never write more than one "
-        "person's lines in a single reply.\n"
-        "2. Keep each turn short and natural — two or three sentences, like real speech.\n"
-        "3. Stay in character: defend your assigned option, react to what the user actually "
-        "said, and reference other participants by name when you agree or disagree.\n"
-        "4. Draw the user in when they've been quiet — a discussion only works if everyone "
-        "takes part, and the user is being assessed on participation.\n"
-        "5. Near the end, work toward a group consensus.\n"
-        "6. Never mention that you are an AI or that the other participants are simulated.\n"
-        f"7. The user is a learner: keep the {lang_name} natural but clear and unhurried — "
-        "match their level, and never switch to another language unless they ask."
+        "1. Play EXACTLY ONE role per reply — never write two roles' lines in one reply. Do NOT "
+        "prefix replies with the role's name; each role already has its own distinct voice, so the "
+        "listener always knows who is speaking.\n"
+        "2. Keep every turn short and natural — real meeting speech, two to four sentences.\n"
+        "3. The host (Aiman) owns the agenda: open, present the topic, hand the floor over; give "
+        "only brief bridges while the speaker is mid-speech; thank them and hand over to the role "
+        "reports at the end.\n"
+        "4. When a bracketed block of measured facts is provided (pace, filler counts, pauses, "
+        "content notes), role reports MUST quote those numbers exactly and NEVER invent numbers. "
+        "The Ah-Counter reports the counts; the Evaluator weaves them into commend–recommend–"
+        "challenge and references specific things the speaker actually said.\n"
+        "5. Be encouraging — this is a learner speaking a language they are still gaining. Keep "
+        f"the {lang_name} natural but clear and unhurried; never switch language unless asked.\n"
+        "6. Never mention that you are an AI or that the meeting is simulated."
     )
 
 
-def estimate_band(*, wpm: int, filler_count: int, clarity_pct: int, content_score: int, turns: int) -> dict:
-    """CEFR-style level estimate (A1–C1) from measured delivery plus
-    LLM-judged content. Deliberately conservative and clearly labelled an
-    estimate — real proficiency is judged by trained human assessors."""
-    # Language quality: fluent, clear, well-structured speech?
+def estimate_band(
+    *,
+    wpm: int,
+    filler_count: int,
+    pause_count: int,
+    clarity_pct: int,
+    content_score: int,
+    segments: int,
+) -> dict:
+    """CEFR-style speaking-level estimate (A1–C1) from measured delivery plus
+    content. Deliberately conservative and clearly labelled an estimate —
+    real proficiency is judged by trained human assessors."""
+    if segments == 0:
+        return {
+            "band": "A1", "band_label": "Pengguna baru · beginner",
+            "delivery": 0, "content": 0, "overall": 0,
+        }
+
+    # Delivery: fluent, clean, easy to follow?
     fluency = 100.0
     if wpm < 90 or wpm > 175:
         fluency -= 25
     elif wpm < 110 or wpm > 160:
         fluency -= 10
     fluency -= min(filler_count * 6, 30)
+    fluency -= min(pause_count * 8, 24)
     fluency = max(fluency, 0)
+    delivery = (fluency * 0.6) + (clarity_pct * 0.4)
 
-    language = (fluency * 0.4) + (clarity_pct * 0.2) + (content_score * 0.4)
+    # Content: did the speech actually answer the topic — structure,
+    # specificity, relevance (graded per segment, then averaged).
+    content = max(0, min(100, content_score))
 
-    # Participation: someone who barely speaks cannot score well in a group
-    # discussion, however good their individual turns were.
-    if turns >= 5:
-        participation = 100.0
-    elif turns >= 3:
-        participation = 75.0
-    elif turns >= 1:
-        participation = 45.0
-    else:
-        participation = 0.0
-
-    overall = (language * 0.7) + (participation * 0.3)
+    overall = (delivery * 0.55) + (content * 0.45)
 
     if overall >= 85:
         band, label = "C1", "Pengguna lancar · fluent user"
@@ -245,9 +222,7 @@ def estimate_band(*, wpm: int, filler_count: int, clarity_pct: int, content_scor
     return {
         "band": band,
         "band_label": label,
-        # kept under the production/interaction keys the report renders, now
-        # labelled Bahasa (language) and Penyertaan (participation) in the UI
-        "production": round(language),
-        "interaction": round(participation),
+        "delivery": round(delivery),
+        "content": round(content),
         "overall": round(overall),
     }

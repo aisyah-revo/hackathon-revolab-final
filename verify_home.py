@@ -47,8 +47,8 @@ with sync_playwright() as p:
         realHistory: document.getElementById('progressMeta').textContent,
       };
     }""")
-    ok("Learn the words" in a["sub"] and "discussion room" in a["sub"], "A: sub is the journey line")
-    ok(a["featCards"] == 1 and a["featIsLive"], "A: first grid = the discussion room alone")
+    ok("Learn the words" in a["sub"] and "club night" in a["sub"], "A: sub is the journey line")
+    ok(a["featCards"] == 1 and a["featIsLive"], "A: first grid = the club night room alone")
     ok(a["progressBetween"], "A: progress card sits between room and drills")
     ok("Build what the room measures" in a["drillsHead"], "A: drills section labelled")
     ok(a["cards"] == ["session", "codeswitch", "bm_lesson", "practice"], f"A: drills order {a['cards']}")

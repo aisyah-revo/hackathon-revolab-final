@@ -11,20 +11,20 @@
 | Uses Revolab TTS | ✅ `nada-1.0-pro`, 4 distinct voices |
 | No RevoCall | ✅ LiveKit + custom Revolab plugins |
 | No forked internal codebase | ✅ Written from scratch |
-| ~10-slide PDF deck | ✅ `deck/Revolites-Hackathon-SpeakUp-Deck.pdf` — 10 slides, bilingual Toastmasters-club story, real product screenshots |
+| ~10-slide PDF deck | ✅ `deck/Revolites-Hackathon-SpeakUp-Deck.pdf` — 10 slides, bilingual Toastmasters-club night story, real product screenshots |
 | **Screen recording** | ❌ **TODO — needs your voice** |
 | **Team name** | ❌ **TODO — deck/email say "Team SpeakUp"** |
 | Email to all 4 recipients | ❌ TODO |
 
 ## Recording script (~3 min) — lead with the flagship
 
-1. **Home page** (10s) — say the one-liner: *"SpeakUp is a Toastmasters-style speaking club, in BM and English — learn the words, then argue a live topic with three AI Malaysians. Every turn is measured, not guessed."*
-2. **Speaking room** (~2:15) — open the discussion room (Bahasa Malaysia is already the default). Show the **topik perbincangan** card and the four-person roster, start the session, let **Aiman open in Malay**, then reply in BM defending your option. Show Wei Ling and Ravi answering **in different voices** and pushing back — all in Malay. Jump in once more, then hit **End session & get report** — the room hands you the **speaking report**: a CEFR-style level split into **Bahasa vs Penyertaan** (language quality vs participation), every turn you spoke in a measured table — your own Malay words — and **"How to improve"** notes naming exactly what to fix, with a one-tap drill button.
-3. **Supporting drills** (~45s) — back on the practice page: answer one question out loud, deliberately including an "umm" and a long pause. Show the analysis: the **speech timeline** with the hesitation gap drawn, and the **pace bar** against the 110–160 wpm band — and the **Replay** button playing your own recording back. Then the home **progress card** (sits right under the discussion room) — your level trajectory, day streak, daily goal, and the **focus-area line** that names your weakest skill with a one-tap drill.
-4. **Belajar BM** (~20s, optional if tight on time) — open the BM lesson: click two vocabulary rows so the Malaysian voice pronounces them, run one quiz match, then show the Latihan Lisan targets. Mention the discussion topics mirror these same themes — learn the words, then discuss them live.
-5. **Close** (10s) — mention BM and English are equal citizens: same rooms, same voices, same metrics, and the language you speak is auto-detected — which powers the code-switching drill.
+1. **Home page** (10s) — say the one-liner: *"SpeakUp is a Toastmasters-style speaking club, in BM and English — learn the words, then stand up at club night in front of three AI Malaysians. Every pass is measured, not guessed."*
+2. **Malam Kelab — Club Night** (~2:15) — open the club room (Bahasa Malaysia is already the default). Show the **pre-meeting brief** — tonight's agenda and your Table Topic — then start the meeting. Let **Aiman open in Malay** and read out your Table Topic, then take the floor and speak in BM. Show him **bridging** you between passes, then finish your last pass (or hit **End meeting & get report**). The room hands you the **meeting report**: a CEFR-style level split into **Pengucapan vs Kandungan** (delivery vs content), every pass you spoke in a measured table — your own Malay words — and **"Before the next meeting"** notes naming exactly what to fix, with a one-tap drill button. Meanwhile the spoken role reports run: Wei Ling (Ah-Counter) reads your exact counts, Ravi (Evaluator) delivers a real commend–recommend–challenge, in two clearly different Revolab voices.
+3. **Supporting drills** (~45s) — back on the practice page: answer one question out loud, deliberately including an "umm" and a long pause. Show the analysis: the **speech timeline** with the hesitation gap drawn, and the **pace bar** against the 110–160 wpm band — and the **Replay** button playing your own recording back. Then the home **progress card** (sits right under Malam Kelab) — your level trajectory, day streak, daily goal, and the **focus-area line** that names your weakest skill with a one-tap drill.
+4. **Belajar BM** (~20s, optional if tight on time) — open the BM lesson: click two vocabulary rows so the Malaysian voice pronounces them, run one quiz match, then show the Latihan Lisan targets. Mention tonight's Table Topics mirror these same themes — learn the words, then stand up and use them live.
+5. **Close** (10s) — mention BM and English are equal citizens: same club, same voices, same metrics, and the language you speak is auto-detected — which powers the code-switching drill.
 
-Recording tips: use a headset (avoids echo cancelling your own voice), quiet room, and start **both** processes (server on 8123 + `python -m app.live_agent dev`) before recording so there's no dead air. Do one full test run first — Revolab calls now retry transient upstream failures automatically, but verify the room connects and the report renders before you hit record.
+Recording tips: use a headset (avoids echo cancelling your own voice), quiet room, and start **all three** processes (vLLM on 8850, server on 8123, `python -m app.live_agent dev`) before recording so there's no dead air. Do one full test run first — Revolab calls now retry transient upstream failures automatically, but verify the room connects and the report renders before you hit record. If the GPU is under contention from other tenants, the spoken role reports may lag a few seconds — that's fine, the on-screen meeting report appears the instant you end the meeting regardless.
 
 ## Run instructions (paste into the email)
 
@@ -33,10 +33,15 @@ cd hackathon-revolab-final
 uv sync
 cp .env.example .env      # fill in REVOLAB_API_KEY + LIVEKIT_* creds
 
-# terminal 1 — API + web app
+# terminal 1 — local vLLM (the club's brain)
+CUDA_VISIBLE_DEVICES=1 HF_HOME=/mnt/data/shared/hf vllm serve Qwen/Qwen3-8B \
+  --served-model-name Qwen/Qwen3-8B --port 8850 \
+  --gpu-memory-utilization 0.6 --max-model-len 8192 --reasoning-parser qwen3
+
+# terminal 2 — API + web app
 uv run uvicorn app.main:app --host 0.0.0.0 --port 8123
 
-# terminal 2 — live voice agent worker
+# terminal 3 — club-meeting voice agent worker
 uv run python -m app.live_agent dev
 ```
 
@@ -55,21 +60,22 @@ Submitting my entry for the Revolites Hackathon 2026.
 
 **Team name:** [TEAM NAME]
 **Members:** Aisyah Razak (solo) — aisyah.razak@revolab.ai
-**One-line description:** SpeakUp is a Toastmasters-style speaking club in BM and English — live group discussions with three AI Malaysians, every turn measured by Revolab STT + TTS.
+**One-line description:** SpeakUp is a Toastmasters-style speaking club in BM and English — a live club-night meeting with three AI Malaysians, every pass measured by Revolab STT + TTS.
 
 **What it does**
 
-The hardest part of learning a language isn't vocabulary — it's having someone to actually talk to. Toastmasters proved people will pay dues and give up a Tuesday evening to practise speaking; in Malaysia those clubs are English-only, and for BM — the language everyone is examined in — nothing exists. SpeakUp is the club you can open at 2am, in either language. It puts three people in the room with you: Aiman, Wei Ling and Ravi each defend a different position in their own Revolab voice, react to what you actually said, and push back — a live group discussion that runs as a continuous voice call, not push-to-talk. End the session and you get a speaking report: a CEFR-style level split into Bahasa (language quality) and Penyertaan (participation), every turn you spoke in a measured table, and specific "how to improve" notes with a one-tap drill for your weakest skill.
+The hardest part of learning a language isn't vocabulary — it's having a room to actually stand up and speak in. Toastmasters proved people will pay dues and give up a Tuesday evening to practise speaking; in Malaysia those clubs are English-only, and for BM — the language everyone is examined in — nothing exists. SpeakUp is the club you can open at 2am, in either language. Aiman opens the meeting as Toastmaster of the Evening, reads your Table Topic, and hands you the floor — you speak in passes, with him bridging in between, over a continuous voice call, not push-to-talk. When you finish, Wei Ling (Ah-Counter) reports your exact filler-word and pause counts, and Ravi (Evaluator) delivers a proper commend–recommend–challenge evaluation, each in their own Revolab voice. End the meeting and you get a report: a CEFR-style level split into Pengucapan (delivery) and Kandungan (content), every pass you spoke in a measured table, and specific "before the next meeting" notes with a one-tap drill for your weakest skill.
 
-Every turn is transcribed with Revolab STT and measured, not guessed at: words per minute against the 110–160 comfortable band, filler-word count, transcription clarity, and hesitation pauses recovered from diarization timestamps and drawn on a timeline so you can see exactly where you froze. It all rolls into one trajectory on the home page.
+Every pass is transcribed with Revolab STT and measured, not guessed at: words per minute against the 110–160 comfortable band, filler-word count, transcription clarity, and hesitation pauses recovered from diarization timestamps and drawn on a timeline so you can see exactly where you froze. Content is judged cumulatively across the whole speech, the way a real Evaluator listens, and the on-screen report appears the instant the meeting ends — never blocked on the LLM. It all rolls into one trajectory on the home page.
 
-Before the room, there's **Belajar BM** — a full lesson module: themed vocabulary and phrases you can click to hear spoken in a Malaysian Revolab voice, a matching quiz, then Latihan Lisan, speaking practice that transcribes your answer and checks which of the taught phrases you actually used. The discussion topics mirror those same themes, so the journey is one loop: learn the words, then discuss them live. It also runs in English, auto-detects which language you actually answered in — which powers a code-switching drill where the examiner alternates languages and we check whether you followed.
+Before the meeting, there's **Belajar BM** — a full lesson module: themed vocabulary and phrases you can click to hear spoken in a Malaysian Revolab voice, a matching quiz, then Latihan Lisan, speaking practice that transcribes your answer and checks which of the taught phrases you actually used. Tonight's Table Topics mirror those same themes, so the journey is one loop: learn the words, then stand up and use them live. It also runs in English, auto-detects which language you actually answered in — which powers a code-switching drill where the examiner alternates languages and we check whether you followed.
 
 **Revolab usage**
 
 - STT: `aisyah-1.0-pro` in Bahasa Malaysia and English, diarization on for pause detection, language auto-detected
 - TTS: `nada-1.0-pro`, four distinct voices, streaming (~0.49s TTFB vs ~1.24s buffered)
 - Real-time transport is LiveKit with custom Revolab STT/TTS plugins — no RevoCall, nothing forked from an internal repo.
+- The club's brain (hosting, bridges, role reports) and content scoring run on a locally hosted vLLM (`Qwen/Qwen3-8B`, own GPU) — everything fails soft to deterministic scoring if it's down, so every measured number is always real regardless of the LLM.
 
 **Attached / links**
 

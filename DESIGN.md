@@ -273,7 +273,7 @@ The examiner/candidate presence: a 184–200px berry ink ring (opacity 0.72 at r
 People are circles: 34–36px round avatars in Newsreader 600 initials on a flat identity hue (Aiman berry #A8264B, Wei Ling bronze #8A5A1F, Ravi plum #5B3A52, always You green #3F7A56), ringed in paper with a 1px ink halo, inside 12px-radius white rows; the user's row tints green. The featured mode card renders the same cast as an inked list, not chips.
 
 ### Callouts
-Full-width soft-tinted notes, 16px 18px, Inter 600 0.95rem: coach feedback is berry wash/deep berry; focus areas are amber wash (text #7A4F17); the exam-room "you are Candidate D" brief is green wash/green.
+Full-width soft-tinted notes, 16px 18px, Inter 600 0.95rem: coach feedback is berry wash/deep berry; focus areas are amber wash (text #7A4F17); the club-night "you're on next" call is green wash/green.
 
 ## Do's and Don'ts
 

@@ -13,7 +13,7 @@ import re
 
 import requests
 
-from .content_scoring import VLLM_BASE_URL, VLLM_MODEL
+from .content_scoring import VLLM_BASE_URL, VLLM_MODEL, strip_thinking
 from .prompts import PROMPTS
 
 _JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
@@ -54,7 +54,7 @@ def generate_followup(
             json={
                 "model": VLLM_MODEL,
                 "messages": [
-                    {"role": "system", "content": "You are a strict JSON API. Reply with ONLY a JSON object, no markdown, no explanation."},
+                    {"role": "system", "content": "You are a strict JSON API. Reply with ONLY a JSON object, no markdown, no explanation. /no_think"},
                     {"role": "user", "content": prompt},
                 ],
                 "max_tokens": 150,
@@ -63,7 +63,7 @@ def generate_followup(
             timeout=12,
         )
         resp.raise_for_status()
-        raw = resp.json()["choices"][0]["message"]["content"]
+        raw = strip_thinking(resp.json()["choices"][0]["message"]["content"])
         match = _JSON_RE.search(raw)
         if not match:
             return _fallback_question(language, category)
@@ -104,7 +104,7 @@ def generate_session_summary(
             json={
                 "model": VLLM_MODEL,
                 "messages": [
-                    {"role": "system", "content": "You are a strict JSON API. Reply with ONLY a JSON object, no markdown, no explanation."},
+                    {"role": "system", "content": "You are a strict JSON API. Reply with ONLY a JSON object, no markdown, no explanation. /no_think"},
                     {"role": "user", "content": prompt},
                 ],
                 "max_tokens": 250,
@@ -113,7 +113,7 @@ def generate_session_summary(
             timeout=15,
         )
         resp.raise_for_status()
-        raw = resp.json()["choices"][0]["message"]["content"]
+        raw = strip_thinking(resp.json()["choices"][0]["message"]["content"])
         match = _JSON_RE.search(raw)
         if not match:
             raise ValueError("no json in response")

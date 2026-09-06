@@ -14,9 +14,16 @@ import re
 import requests
 
 VLLM_BASE_URL = os.environ.get("VLLM_BASE_URL", "http://localhost:8850")
-VLLM_MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen3-Omni-30B-A3B-Instruct")
+VLLM_MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen3-8B")
 
 _JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
+_THINK_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+
+
+def strip_thinking(text: str) -> str:
+    """Qwen3 emits <think>…</think> when its reasoning mode fires; strip it so
+    JSON parsing (and anything spoken) only ever sees the real answer."""
+    return _THINK_RE.sub("", text or "")
 
 FALLBACK = {
     "structure": "medium",
@@ -75,7 +82,7 @@ def score_content(question: str, transcript: str, category: str = "", persona_to
             json={
                 "model": VLLM_MODEL,
                 "messages": [
-                    {"role": "system", "content": "You are a strict JSON API. Reply with ONLY a JSON object, no markdown, no explanation."},
+                    {"role": "system", "content": "You are a strict JSON API. Reply with ONLY a JSON object, no markdown, no explanation. /no_think"},
                     {"role": "user", "content": prompt},
                 ],
                 "max_tokens": 200,
@@ -84,7 +91,7 @@ def score_content(question: str, transcript: str, category: str = "", persona_to
             timeout=12,
         )
         resp.raise_for_status()
-        raw = resp.json()["choices"][0]["message"]["content"]
+        raw = strip_thinking(resp.json()["choices"][0]["message"]["content"])
         match = _JSON_RE.search(raw)
         if not match:
             return dict(FALLBACK)

@@ -7,6 +7,12 @@ say next (calling get_delivery_feedback to ground its coaching in real
 numbers), and Revolab TTS speaks the reply back — while you can keep talking
 naturally, turn after turn, without tapping anything.
 
+Two agents live here:
+- CoachAgent — one coach, one continuing voice conversation (practice mode).
+- ClubAgent — the Toastmasters-style club night: a host, a Table Topic the
+  learner speaks to, and role reports (Ah-Counter, Evaluator) grounded in
+  what Revolab STT actually measured during the speech.
+
 Run with: uv run python -m app.live_agent dev
 """
 
@@ -28,21 +34,24 @@ from livekit.plugins import silero
 
 from .analytics import analyze_delivery, build_feedback_text
 from .content_scoring import VLLM_BASE_URL, VLLM_MODEL, score_content
-from .history import record_attempt
 from .discussion import (
-    DISCUSSION_TOPICS,
-    SIM_CANDIDATES,
-    USER_OPTION,
-    discussion_instructions,
+    CLUB_ROLES,
+    SPEECH_WINDOW_S,
+    TABLE_TOPICS,
     estimate_band,
+    meeting_instructions,
     topic_for,
 )
+from .history import record_attempt
 from .prompts import PERSONAS
 from .revolab_livekit import RevolabSTT, RevolabTTS
 
 logger = logging.getLogger("speakup-live-coach")
 
 server = AgentServer()
+
+# Club-night roles by name, for voice swapping
+HOST, AH_COUNTER, EVALUATOR = CLUB_ROLES
 
 
 class CoachAgent(Agent):
@@ -72,7 +81,7 @@ class CoachAgent(Agent):
             "as if you noticed it yourself, then ask a natural follow-up question that "
             "references something specific they said, the way a real interviewer would — don't "
             "jump to an unrelated topic. Keep every reply short and conversational; this is a "
-            "live voice call, not a report."
+            "live voice call, not a report.\n/no_think"
         )
         super().__init__(instructions=instructions)
 
@@ -81,7 +90,7 @@ class CoachAgent(Agent):
         await self.session.generate_reply(
             instructions=(
                 f'Say exactly this to open the session, word for word: "{greeting}" '
-                "Then ask one open interview question."
+                "Then ask one open interview question. /no_think"
             )
         )
 
@@ -136,51 +145,81 @@ class CoachAgent(Agent):
         new_message.content = [*new_message.content, note]
 
 
-class DiscussionAgent(Agent):
-    """Simulates the three *other* participants in a group discussion — the
-    part of speaking practice a learner cannot do alone, because it needs
-    three people each defending a different assigned option.
+class ClubAgent(Agent):
+    """Runs a Toastmasters-style club meeting — Malam Kelab — playing the
+    three club roles, each in their own Revolab voice.
 
-    One participant speaks per turn, and the TTS voice is swapped to that
-    person's voice before the reply is generated, so the user hears three
-    audibly distinct people rather than one narrator doing impressions."""
+    The meeting is an agenda, not a free-for-all: the host opens and presents
+    the Table Topic, the learner gives an impromptu speech in several passes
+    (short host bridges between passes), then the role reports run — an
+    Ah-Counter report and an Evaluator's commend–recommend–challenge, both
+    grounded in the real numbers Revolab STT measured during the speech."""
+
+    # bridges after these segment counts; role reports after the third
+    BRIDGE_UNTIL = 3
 
     def __init__(self, *, topic: dict, language: str):
         self.topic = topic
         self.language = language
-        self.user_turns = 0
+        self.user_segments = 0
         self.turn_scores: list[dict] = []
-        self._speaker_index = 0
-        super().__init__(instructions=discussion_instructions(topic, language))
+        self._spoken: list[str] = []   # every pass so far — content is judged cumulatively
+        self._finale_started = False
+        # set by the entrypoint: called once the spoken role reports finish, so
+        # the on-screen meeting report lands right as the host closes the meeting
+        self._on_meeting_done = None
+        super().__init__(instructions=meeting_instructions(topic, language) + "\n/no_think")
 
-    def _next_speaker(self) -> dict:
-        candidate = SIM_CANDIDATES[self._speaker_index % len(SIM_CANDIDATES)]
-        self._speaker_index += 1
-        return candidate
-
-    def _set_voice(self, candidate: dict) -> None:
+    # ---- voice / role plumbing -------------------------------------------
+    def _set_voice(self, role: dict, why: str = "") -> None:
         tts = self.session.tts
         if isinstance(tts, RevolabTTS):
-            tts.voice_id = candidate["voice"]
-            logger.info(
-                "next candidate: %s (option %s) voice=%s",
-                candidate["name"], candidate["option"], candidate["voice"],
-            )
+            tts.voice_id = role["voice"]
+            logger.info("voice -> %s (%s)%s", role["name"], role["role"]["en"], f" {why}" if why else "")
 
+    # ---- the measured facts the role reports quote ------------------------
+    def _facts(self) -> str:
+        n = len(self.turn_scores)
+        if not n:
+            return "The speaker did not take the floor — no speech was measured."
+        avg = lambda k: round(sum(t[k] for t in self.turn_scores) / n)  # noqa: E731
+        seconds = round(sum(t.get("duration_s", 0) for t in self.turn_scores))
+        snippets = " | ".join(f'"{t["text"][:120]}"' for t in self.turn_scores[:3])
+        return (
+            f"segments spoken: {n}; total speech time: {seconds}s "
+            f"(target window {SPEECH_WINDOW_S[0]}-{SPEECH_WINDOW_S[1]}s); "
+            f"average pace: {avg('wpm')} wpm; "
+            f"filler words total: {sum(t['filler_count'] for t in self.turn_scores)} "
+            f"(per segment: {[t['filler_count'] for t in self.turn_scores]}); "
+            f"long pauses: {sum(t['pause_count'] for t in self.turn_scores)} total, "
+            f"longest {max((t['longest_pause_s'] for t in self.turn_scores), default=0):.1f}s; "
+            f"clarity: {avg('clarity_pct')}%; content score: {avg('content_score')}/100. "
+            f"What the speaker actually said (excerpts): {snippets}"
+        )
+
+    # ---- agenda ------------------------------------------------------------
     async def on_enter(self) -> None:
-        opener = self._next_speaker()
-        self._set_voice(opener)
+        self._set_voice(HOST, "opening the meeting")
+        lang_note = "in Bahasa Malaysia" if self.language == "ms" else "in English"
         await self.session.generate_reply(
             instructions=(
-                f"You are {opener['name']}. Open the group discussion: greet the group briefly, "
-                f"state that you support option {opener['option']} "
-                f"({self.topic['options'][opener['option']]}), give one reason, then invite the "
-                "others to share their views. Two or three sentences, no name prefix."
+                f"You are {HOST['name']}, the Toastmaster of the Evening, running the meeting "
+                f"{lang_note}. Open the meeting like a real emcee: welcome everyone warmly, "
+                "announce tonight's agenda in one breath (a Table Topic, then role reports), "
+                f"then present tonight's Table Topic — read this question out exactly: "
+                f"\"{self.topic['question']}\" — and hand the floor to the speaker with "
+                "encouragement. Four or five sentences total, no name prefix. /no_think"
             )
         )
 
     async def on_user_turn_completed(self, turn_ctx, new_message: ChatMessage) -> None:
-        self.user_turns += 1
+        # once the role reports have begun the meeting is over — a late utterance
+        # (the learner thanking the host, ambient noise) must not re-open the floor,
+        # trigger a bridge, or pollute the measurements already reported
+        if self._finale_started:
+            return
+        self.user_segments += 1
+        seg = self.user_segments
 
         stt_engine: RevolabSTT = self.session.stt  # type: ignore[assignment]
         meta = stt_engine.last_metadata or {}
@@ -193,51 +232,125 @@ class DiscussionAgent(Agent):
             self.language,
             segments=meta.get("segments") or [],
         )
-        content = score_content(
-            f"{self.topic['situation']} {self.topic['question']} "
-            f"(the user is defending option {USER_OPTION}: {self.topic['options'][USER_OPTION]})",
-            transcript,
+        # Content is judged on the speech so far, not the fragment: a Table
+        # Topic is delivered in passes, and the opening pass legitimately has
+        # no examples or close yet. Scoring pass-fragments against the whole
+        # question would under-credit a structured speech, so each pass is
+        # scored cumulatively — the way an Evaluator listens.
+        self._spoken.append(transcript)
+        content = score_content(self.topic["question"], " ".join(self._spoken))
+        # "text" rides along for the end-of-meeting report — the speaker
+        # should see what they actually said in each segment, not just numbers
+        self.turn_scores.append(
+            {**result, "content_score": content["content_score"], "text": transcript[:180]}
         )
-        # "text" rides along for the end-of-session report — the student should
-        # see what they actually said in each turn, not just its numbers
-        self.turn_scores.append({**result, "content_score": content["content_score"], "text": transcript[:180]})
 
-        speaker = self._next_speaker()
-        self._set_voice(speaker)
+        if seg < self.BRIDGE_UNTIL:
+            # mid-speech: the host bridges, one line, and hands the floor back
+            self._set_voice(HOST, "bridging mid-speech")
+            wrap_cue = (
+                "Remind them gently that time is nearly up and invite one strong closing line."
+                if seg == self.BRIDGE_UNTIL - 1
+                else "Invite them to keep going."
+            )
+            new_message.content = [
+                *new_message.content,
+                f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
+                f"two short sentences maximum. React briefly to one specific thing the speaker "
+                f"just said, then {wrap_cue} Do not evaluate them yet — the role reports come "
+                "after they finish. /no_think]",
+            ]
+            return
+
+        # final segment: the host thanks the speaker, then the role reports run
+        self._set_voice(HOST, "closing the speech")
         new_message.content = [
             *new_message.content,
-            f"[stage direction — do not read aloud: reply as {speaker['name']}, who argues "
-            f"option {speaker['option']}. Respond directly to what the candidate just said. "
-            "No name prefix, two or three sentences.]",
+            f"[stage direction — do not read aloud: reply as {HOST['name']} the host: thank the "
+            "speaker warmly for their Table Topic in one or two sentences and announce that the "
+            "role reports are next. Do not give the reports yourself. /no_think]",
         ]
+        self._finale_started = True
+        asyncio.create_task(self._finish_meeting())
 
-    def band_estimate(self) -> dict:
-        if not self.turn_scores:
-            return estimate_band(wpm=0, filler_count=0, clarity_pct=0, content_score=0, turns=0)
-        n = len(self.turn_scores)
-        return estimate_band(
-            wpm=round(sum(t["wpm"] for t in self.turn_scores) / n),
-            filler_count=round(sum(t["filler_count"] for t in self.turn_scores) / n),
-            clarity_pct=round(sum(t["clarity_pct"] for t in self.turn_scores) / n),
-            content_score=round(sum(t["content_score"] for t in self.turn_scores) / n),
-            turns=self.user_turns,
-        )
+    async def _finish_meeting(self) -> None:
+        """Natural end of the meeting: role reports, then the on-screen report."""
+        await self._run_role_reports()
+        if self._on_meeting_done:
+            try:
+                await self._on_meeting_done()
+            except Exception:
+                logger.exception("meeting-done callback failed")
 
-    def exam_report(self) -> dict:
-        """Everything the browser needs to render the end-of-exam report: the
-        band estimate with its Production/Interaction split, session averages,
-        and one row per turn the student actually spoke."""
+    async def _run_role_reports(self) -> None:
+        """The Toastmasters part: Ah-Counter counts, Evaluator evaluates,
+        host closes — every number quoted comes from Revolab STT's own
+        measurements, never the LLM's imagination."""
+        if self._finale_started:
+            return
+        self._finale_started = True
+        lang_name = "Bahasa Malaysia" if self.language == "ms" else "English"
+        facts = self._facts()
+
+        try:
+            self._set_voice(AH_COUNTER, "Ah-Counter report")
+            await self.session.generate_reply(
+                instructions=(
+                    f"You are {AH_COUNTER['name']}, tonight's Ah-Counter, speaking {lang_name}. "
+                    f"Deliver your report using ONLY these counted facts (never invent or round "
+                    f"differently): {facts} — format like a real Ah-Counter report: state the "
+                    "counts precisely and warmly, then give one tip (replace each 'um' with a "
+                    "silent pause — silence reads as thinking). Three or four sentences. "
+                    "/no_think"
+                )
+            )
+
+            self._set_voice(EVALUATOR, "evaluation")
+            await self.session.generate_reply(
+                instructions=(
+                    f"You are {EVALUATOR['name']}, tonight's Evaluator, speaking {lang_name}. "
+                    "Deliver a proper Toastmasters evaluation: commend two specific things the "
+                    "speaker did (quote their actual words from the excerpts), recommend one or "
+                    "two concrete improvements (ground any numbers in these measured facts "
+                    f"only: {facts}), and end with a challenge for their next speech. Four to "
+                    "six sentences, encouraging, specific — never generic praise. /no_think"
+                )
+            )
+
+            self._set_voice(HOST, "closing the meeting")
+            await self.session.generate_reply(
+                instructions=(
+                    f"You are {HOST['name']}, closing the meeting {('in Bahasa Malaysia' if self.language == 'ms' else 'in English')}. "
+                    "Thank the speaker and the role players in two or three warm sentences, "
+                    "invite the speaker back for next meeting, and sign off like an emcee. "
+                    "/no_think"
+                )
+            )
+        except Exception:
+            logger.exception("role reports failed")
+
+    # ---- the meeting report ------------------------------------------------
+    def meeting_report(self) -> dict:
+        """Everything the browser needs to render the end-of-meeting report:
+        the level estimate with its delivery/content split, session averages,
+        and one row per segment of the speech."""
         n = len(self.turn_scores)
         avg = lambda k: round(sum(t[k] for t in self.turn_scores) / n) if n else 0  # noqa: E731
+        band = estimate_band(
+            wpm=avg("wpm"),
+            filler_count=avg("filler_count"),
+            pause_count=avg("pause_count"),
+            clarity_pct=avg("clarity_pct"),
+            content_score=avg("content_score"),
+            segments=self.user_segments,
+        )
         return {
-            **self.band_estimate(),
-            "turns": self.user_turns,
+            **band,
+            "segments": self.user_segments,
             "language": self.language,
-            "topic": {
-                "situation": self.topic["situation"],
-                "question": self.topic["question"],
-                "your_stance": self.topic["options"][USER_OPTION],
-            },
+            "topic": {"theme": self.topic["theme"], "question": self.topic["question"]},
+            "speech_seconds": round(sum(t.get("duration_s", 0) for t in self.turn_scores)),
+            "window": SPEECH_WINDOW_S,
             "avg": {
                 "wpm": avg("wpm"),
                 "filler_count": avg("filler_count"),
@@ -275,33 +388,33 @@ async def entrypoint(ctx: JobContext) -> None:
     persona = PERSONAS.get(persona_key) or next(iter(PERSONAS.values()))
     voice_id = persona["voice"].get(language) or next(iter(persona["voice"].values()))
 
-    if session_mode == "discussion":
+    if session_mode in ("club", "discussion"):
         topic = topic_for(int(metadata.get("topic_index", 0)), language)
-        # first speaker's voice; DiscussionAgent swaps it per turn from here
-        voice_id = SIM_CANDIDATES[0]["voice"]
-        agent: Agent = DiscussionAgent(topic=topic, language=language)
+        # the host opens; ClubAgent swaps voices per role from here
+        voice_id = HOST["voice"]
+        agent: Agent = ClubAgent(topic=topic, language=language)
 
-        # --- the exam ends like an exam ---------------------------------------
-        # When the student ends the session, the browser sends an "end" data
-        # message. We compute the report from every measured turn, publish it
-        # back over the data channel (so the report appears instantly, in the
-        # room), and persist each turn to history so the exam feeds the same
-        # band trajectory as the drills. A shutdown callback covers the case
-        # where the browser vanished without saying goodbye.
+        # --- the meeting ends the way a meeting ends -------------------------
+        # When the learner ends the session, the browser sends an "end" data
+        # message. We compute the report from every measured segment, publish
+        # it back over the data channel (so the report appears instantly, in
+        # the room), and persist each segment to history so the meeting feeds
+        # the same trajectory as the drills. A shutdown callback covers the
+        # case where the browser vanished without saying goodbye.
         report_filed = False
+        published = False
 
-        async def _file_exam_history(ag: DiscussionAgent) -> None:
+        async def _file_meeting_history(ag: ClubAgent) -> None:
             # same composite formula as POST /api/practice, so a persisted
-            # discussion turn is scored exactly like a persisted drill answer
-            topic_q = f"{ag.topic['situation']} {ag.topic['question']}"
+            # meeting segment is scored exactly like a persisted drill answer
             for t in ag.turn_scores:
                 pace_component = 100 if t["pace_label"] == "good" else 72
                 filler_component = max(0, 100 - t["filler_count"] * 15)
                 delivery = (pace_component + filler_component + t["clarity_pct"]) / 3
                 record_attempt(
-                    mode="discussion",
+                    mode="club",
                     language=ag.language,
-                    question=topic_q,
+                    question=ag.topic["question"],
                     wpm=t["wpm"],
                     filler_count=t["filler_count"],
                     clarity_pct=t["clarity_pct"],
@@ -311,16 +424,49 @@ async def entrypoint(ctx: JobContext) -> None:
                     detected_language=ag.language,
                 )
 
+        async def _publish_report() -> None:
+            # idempotent: the natural flow publishes after the role reports,
+            # and a late End click must not publish a second time
+            nonlocal published
+            if published:
+                return
+            published = True
+            await ctx.room.local_participant.publish_data(
+                json.dumps(agent.meeting_report()), topic="meeting_report"
+            )
+
+        async def _announce_close() -> None:
+            # tells the browser the meeting is truly over — the host has closed
+            # — so it can drop the connection after the last word
+            await ctx.room.local_participant.publish_data("{}", topic="meeting_closed")
+
+        # when the meeting runs its natural course (third pass done, roles
+        # reporting), the report publishes itself — no End button needed
+        async def _close_naturally() -> None:
+            await _publish_report()
+            await _announce_close()
+
+        agent._on_meeting_done = _close_naturally
+
         async def _handle_end() -> None:
             nonlocal report_filed
+            if report_filed:
+                return
             report_filed = True
             try:
-                await _file_exam_history(agent)
+                await _file_meeting_history(agent)
             except Exception:
-                logger.exception("could not persist exam turns to history")
-            await ctx.room.local_participant.publish_data(
-                json.dumps(agent.exam_report()), topic="exam_report"
-            )
+                logger.exception("could not persist meeting segments to history")
+            # the on-screen report lands immediately — the learner reads it
+            # while the Ah-Counter and the Evaluator deliver their spoken
+            # versions. Nothing user-visible depends on LLM latency.
+            await _publish_report()
+            if agent.turn_scores:
+                try:
+                    await agent._run_role_reports()  # no-op if already running/ran
+                except Exception:
+                    logger.exception("role reports failed")
+            await _announce_close()
 
         def _on_data(packet) -> None:
             # the rtc emitter rejects async callbacks — filter synchronously,
@@ -339,9 +485,9 @@ async def entrypoint(ctx: JobContext) -> None:
                 return
             report_filed = True
             try:
-                await _file_exam_history(agent)
+                await _file_meeting_history(agent)
             except Exception:
-                logger.exception("could not persist exam turns on shutdown")
+                logger.exception("could not persist meeting segments on shutdown")
 
         ctx.add_shutdown_callback(_file_on_shutdown)
     else:
