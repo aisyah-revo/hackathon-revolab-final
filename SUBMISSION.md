@@ -16,15 +16,42 @@
 | **Team name** | ❌ **TODO — deck/email say "Team Residuals"** |
 | Email to all 4 recipients | ❌ TODO |
 
-## Recording script (~3 min) — lead with the flagship
+## Demo script (~3 min recording) — lead with the flagship
 
-1. **Onboarding → home** (15s) — say the one-liner: *"Residuals is a Toastmasters-style speaking club, in BM and English — drill your delivery, then stand up at The Podium in front of three AI Malaysians. Every pass is measured, not guessed."* Clear localStorage (or use a private window) so onboarding shows fresh: pick a language, pick a goal (e.g. "Cut down filler words") — it lands on home with that drill highlighted "Recommended for you."
-2. **The Podium** (~2:15) — open the club room (Bahasa Malaysia is already the default). Show the **pre-meeting brief** — tonight's agenda and your Table Topic — then start the meeting. Let **Ahmad open in Malay** and read out your Table Topic, then take the floor and speak in BM. This is a **discussion, not a solo**: after your second pass **Wei Ling argues against your point** and after your third **Ravi presses your weakest link** — answer them, defend your case (two clearly different Revolab voices, both reacting to your actual words). Finish your last pass (or hit **End meeting & get report**) and the **meeting report** lands instantly: a CEFR-style level split into **Pengucapan vs Kandungan** (delivery vs content), every pass you spoke in a measured table — your own Malay words — and **"Before the next meeting"** notes naming exactly what to fix, with a one-tap drill button.
-3. **Supporting drills** (~40s) — back on the practice page: answer one question out loud, deliberately including an "umm" and a long pause. Show the analysis: the **speech timeline** with the hesitation gap drawn, and the **pace bar** against the 110–160 wpm band — and the **Replay** button playing your own recording back. Then run the **signposting drill**: a Malay opinion question, answered live, checked against whether you used "pada pendapat saya", "sebagai contoh" and the like.
-4. **Learn from a world leader** (~40s) — click **Barack Obama** (pre-warmed, so it's instant) and show his measured pace/pauses/fillers plus the **structure card** naming real techniques ("rule of three", "concession-then-rebuttal") each with the actual quote. Answer the random topic it gives you, then show the **them-vs-you** table and the structural takeaway ("Obama used X that you didn't reach for"). Then the home **progress card** (sits right under The Podium) — your level trajectory, day streak, daily goal, and the **focus-area line** that names your weakest skill with a one-tap drill.
-5. **Close** (10s) — mention BM and English are equal citizens: same club, same voices, same metrics, and the language you speak is auto-detected. Every surface is your own spoken voice, never a tap or a click.
+**Before you hit record (checklist)**
+- All three processes up: vLLM (:8850), app (:8123), agent worker (`uv run python -m app.live_agent dev`)
+- Headset on, quiet room (headset avoids echo-cancel eating your voice)
+- **Private/incognito window** — onboarding only shows once per browser
+- Pre-warm **both** world-leader presets once each (first fetch ~30–45s, then instant)
+- Use **`/live.html?topic=3`** (Kesihatan) so you can prepare your BM answer — no surprise topic
+- Demo DB is empty → home shows the fresh "New here?" baseline hint
+- One full silent test run first: room connects, opener plays, report renders
 
-Recording tips: use a headset (avoids echo cancelling your own voice), quiet room, and start **all three** processes (vLLM on 8850, server on 8123, `python -m app.live_agent dev`) before recording so there's no dead air. Do one full test run first — Revolab calls now retry transient upstream failures automatically, but verify the room connects and the report renders before you hit record. If the GPU is under contention from other tenants, the spoken role reports may lag a few seconds — that's fine, the on-screen meeting report appears the instant you end the meeting regardless. Before recording, click **both** world-leader presets once each so their analysis is cached — the first fetch per leader takes ~30-45s (a real download + STT + LLM call), the second is instant. Also clear the browser's localStorage (or record in a private/incognito window) right before hitting record — onboarding only shows once per browser, so if you've clicked through it during testing it won't appear again unless you clear that flag.
+**The script** — SAY lines are verbatim; feel free to deliver in BM/English mix.
+
+| # | Time | DO | SAY |
+|---|------|----|-----|
+| 1 | 0:00–0:15 | Incognito window → app opens on **onboarding**. Pick *Bahasa Malaysia* → pick *"Cut down filler words."* Lands on home, drill highlighted "Recommended for you". | *"This is Residuals — a Toastmasters-style speaking club, in BM and English. Two questions and it already knows where to start you."* |
+| 2 | 0:15–0:40 | Point at the featured card: **The Podium** — Ahmad, Wei Ling, Ravi, You. Click **Join the meeting**. The **pre-meeting brief** shows tonight's agenda + your Table Topic (Kesihatan). | *"The flagship: a live club meeting that fits in your browser. Ahmad hosts — and the room argues back. Every word I say is measured by Revolab STT."* |
+| 3 | 0:40–2:20 | **The meeting** (BM): Ahmad opens instantly (pre-generated, never hangs) and reads the topic. **Speak pass 1 in BM** (~15s). Ahmad bridges. **Speak pass 2** — then **Wei Ling counters your actual point** (new voice). Answer her. **Ravi presses your weakest link** (third voice). Close. Ahmad wraps; the **meeting report lands instantly**. Scroll it: band + **Pengucapan/Kandungan**, pace vs the 110–160 band, filler + pause counts, every pass in a table — your own words — "Before the next meeting" notes. | While it plays: *"Three different Revolab voices. Wei Ling just argued the other side of MY point — she's reacting to what I actually said. Ravi presses the weakest part."* On the report: *"This never waits on the AI — pace, pauses, fillers: all measured from Revolab STT's own timestamps. The hatched gaps are real hesitations."* |
+| 4 | 2:20–2:40 | Back to **Practice** (free drill). Answer out loud with a deliberate *"umm…"* and a 2-second pause. Show: **timeline with the hatched hesitation gap**, **pace bar**, **Replay** (your own voice). Tap **Critique my answer** → named techniques + a **model answer**. | *"Every drill is the same deal — my own voice through STT, measured, with a model answer to compare against."* |
+| 5 | 2:40–3:00 | **Learn from a world leader** → Obama (pre-warmed, instant). Show measured delivery + technique cards with verbatim quotes. Home **progress card**: trajectory, focus line. | *"And the same ruler measures Obama — techniques with his actual words — versus me. Toastmasters charges dues and runs on a schedule; this room opens at 2am, in BM — the language every Malaysian is examined in. That's the business."* |
+
+**Close (last 5s, over the home page):** *"BM and English, equal citizens — same room, same voices, same metrics. Every surface is your spoken voice. That's Residuals."*
+
+### Live-walkthrough variant (if presenting in person)
+
+Same beats, but interactively — invite the judge to pick:
+- Let them choose the **onboarding answers** → show the recommendation follows
+- Let them pick the **language pill** and the **topic** (bookmark `?topic=` for all four)
+- Take **one question from the floor** and answer it as a live pass — the room handles it
+- Q&A ammo, one line each:
+  - *Feasibility:* "It runs on one machine — FastAPI, a local vLLM for the brains, LiveKit with hand-written Revolab STT/TTS plugins. No RevoCall. Everything fails soft: if the LLM dies, the meeting still runs and every number still comes from Revolab STT."
+  - *Alignment:* "Revolab is the whole product: STT measures every pass — diarization timestamps give the pauses — and TTS gives each club member their own voice, streamed."
+  - *Impact:* "Toastmasters proved people pay for rooms to practise in; in Malaysia those clubs are English-only. BM — the language everyone is examined in — has nothing. This is that room, on demand."
+  - *UX:* "Onboarding tells you where to start; the room talks with you, not at you; the report lands instantly and names the one thing to fix, with a drill one tap away."
+
+Recording gotchas: the opener is pre-generated so it always plays; if the GPU is busy the reply lag is ~1s — natural, not broken. Never show the world-leader preset cold (always pre-warm both). If you flub a pass in BM, just keep going — short passes mean the host invites a closing line instead of ending (the discussion ends on how much you've said, not a fixed count).
 
 ## Run instructions (paste into the email)
 
