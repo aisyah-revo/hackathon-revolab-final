@@ -80,26 +80,32 @@ async () => {
     const acap = new (window.AudioContext || window.webkitAudioContext)();
     await acap.resume();   // contexts start suspended without a user gesture
     const dest = acap.createMediaStreamDestination();
+    const seen = new WeakSet();
     let hooked = 0;
     const addTrack = (t) => {
-      if (!t || t.kind !== 'audio') return;
+      if (!t || t.kind !== 'audio' || seen.has(t)) return;
       try {
+        seen.add(t);
         acap.createMediaStreamSource(new MediaStream([t])).connect(dest);
         hooked++;
       } catch (e) {}
     };
-    // every remote audio track already subscribed (the room's voices)...
-    window.__room.remoteParticipants.forEach(part => {
-      part.trackPublications.forEach(pub => addTrack(pub.track && pub.track.mediaStreamTrack));
-    });
-    // ...and any that arrive later (e.g. the opener's ad-hoc track)
-    window.__room.on('trackSubscribed', (track) => addTrack(track && track.mediaStreamTrack));
-    // my own passes through the (fake) mic
-    try {
-      window.__room.localParticipant.audioTracks?.forEach(pub => {
-        addTrack(pub.track && pub.track.mediaStreamTrack);
+    const scan = () => {
+      // remote voices (the session's main track subscribes around connect —
+      // events alone can miss it, so rescan continuously)
+      window.__room.remoteParticipants.forEach(part => {
+        part.trackPublications.forEach(pub => addTrack(pub.track && pub.track.mediaStreamTrack));
       });
-    } catch (e) {}
+      // my own passes through the (fake) mic
+      try {
+        window.__room.localParticipant.audioTracks?.forEach(pub => {
+          addTrack(pub.track && pub.track.mediaStreamTrack);
+        });
+      } catch (e) {}
+    };
+    scan();
+    window.__room.on('trackSubscribed', (track) => addTrack(track && track.mediaStreamTrack));
+    window.__capScan = setInterval(scan, 500);
     const rec = new MediaRecorder(dest.stream, {mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 160000});
     window.__capChunks = [];
     rec.ondataavailable = e => { if (e.data.size) window.__capChunks.push(e.data); };
@@ -113,6 +119,7 @@ async () => {
 STOP_CAP_JS = """
 async () => {
   if (!window.__cap) return null;
+  clearInterval(window.__capScan);
   const rec = window.__cap;
   await new Promise(res => { rec.onstop = res; rec.stop(); });
   const blob = new Blob(window.__capChunks, {type: 'audio/webm'});

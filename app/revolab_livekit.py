@@ -110,6 +110,11 @@ class RevolabTTS(tts.TTS):
 class _RevolabChunkedStream(tts.ChunkedStream):
     async def _run(self, output_emitter: tts.AudioEmitter) -> None:
         revolab_tts: RevolabTTS = self._tts  # type: ignore[assignment]
+        # full text + wallclock for everything the room speaks — the demo
+        # video pipeline re-synthesizes these lines server-side to build a
+        # clean audio track (in-page capture can miss the session's track)
+        logger.info("TTS_TEXT voice=%s lang=%s text=%r",
+                    revolab_tts.voice_id, revolab_tts.language, self._input_text)
         output_emitter.initialize(
             request_id=utils.shortuuid(),
             sample_rate=revolab_tts.sample_rate,
