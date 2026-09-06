@@ -16,42 +16,52 @@
 | **Team name** | ❌ **TODO — deck/email say "Team Residuals"** |
 | Email to all 4 recipients | ❌ TODO |
 
-## Demo script (~3 min recording) — lead with the flagship
+## Demo script (~3 min recording) — plain-English version
 
-**Before you hit record (checklist)**
-- All three processes up: vLLM (:8850), app (:8123), agent worker (`uv run python -m app.live_agent dev`)
-- Headset on, quiet room (headset avoids echo-cancel eating your voice)
-- **Private/incognito window** — onboarding only shows once per browser
-- Pre-warm **both** world-leader presets once each (first fetch ~30–45s, then instant)
-- Use **`/live.html?topic=3`** (Kesihatan) so you can prepare your BM answer — no surprise topic
-- Demo DB is empty → home shows the fresh "New here?" baseline hint
-- One full silent test run first: room connects, opener plays, report renders
+**Before you record — checklist**
+1. Make sure all three programs are running (vLLM on 8850, the web app on 8123, and the meeting agent: `uv run python -m app.live_agent dev`).
+2. Wear a headset and record in a quiet room.
+3. Open a **private/incognito browser window** — this makes the welcome screen appear fresh.
+4. Click **both** world-leader buttons (Obama and Mahathir) once before recording. The first click takes ~40 seconds; after that they load instantly.
+5. Use `/live.html?topic=3` for the club room — it locks the topic to Health, so you can prepare your Malay answer in advance.
+6. Do one full practice run before recording.
 
-**The script** — SAY lines are verbatim; feel free to deliver in BM/English mix.
+**Part 1 — Onboarding (0:00–0:15)**
+DO: The app opens on a welcome screen with two questions. Choose "Bahasa Malaysia", then "Cut down filler words". You land on the home page with that drill highlighted as "Recommended for you".
+SAY: *"This is Residuals — a speaking club like Toastmasters, in both Malay and English. It asks two questions, and it already knows where you should start."*
 
-| # | Time | DO | SAY |
-|---|------|----|-----|
-| 1 | 0:00–0:15 | Incognito window → app opens on **onboarding**. Pick *Bahasa Malaysia* → pick *"Cut down filler words."* Lands on home, drill highlighted "Recommended for you". | *"This is Residuals — a Toastmasters-style speaking club, in BM and English. Two questions and it already knows where to start you."* |
-| 2 | 0:15–0:40 | Point at the featured card: **The Podium** — Ahmad, Wei Ling, Ravi, You. Click **Join the meeting**. The **pre-meeting brief** shows tonight's agenda + your Table Topic (Kesihatan). | *"The flagship: a live club meeting that fits in your browser. Ahmad hosts — and the room argues back. Every word I say is measured by Revolab STT."* |
-| 3 | 0:40–2:20 | **The meeting** (BM): Ahmad opens instantly (pre-generated, never hangs) and reads the topic. **Speak pass 1 in BM** (~15s). Ahmad bridges. **Speak pass 2** — then **Wei Ling counters your actual point** (new voice). Answer her. **Ravi presses your weakest link** (third voice). Close. Ahmad wraps; the **meeting report lands instantly**. Scroll it: band + **Pengucapan/Kandungan**, pace vs the 110–160 band, filler + pause counts, every pass in a table — your own words — "Before the next meeting" notes. | While it plays: *"Three different Revolab voices. Wei Ling just argued the other side of MY point — she's reacting to what I actually said. Ravi presses the weakest part."* On the report: *"This never waits on the AI — pace, pauses, fillers: all measured from Revolab STT's own timestamps. The hatched gaps are real hesitations."* |
-| 4 | 2:20–2:40 | Back to **Practice** (free drill). Answer out loud with a deliberate *"umm…"* and a 2-second pause. Show: **timeline with the hatched hesitation gap**, **pace bar**, **Replay** (your own voice). Tap **Critique my answer** → named techniques + a **model answer**. | *"Every drill is the same deal — my own voice through STT, measured, with a model answer to compare against."* |
-| 5 | 2:40–3:00 | **Learn from a world leader** → Obama (pre-warmed, instant). Show measured delivery + technique cards with verbatim quotes. Home **progress card**: trajectory, focus line. | *"And the same ruler measures Obama — techniques with his actual words — versus me. Toastmasters charges dues and runs on a schedule; this room opens at 2am, in BM — the language every Malaysian is examined in. That's the business."* |
+**Part 2 — Enter the club room (0:15–0:40)**
+DO: Point at the big card called "The Podium" — it shows Ahmad, Wei Ling, Ravi, and You. Click "Join the meeting". A short briefing card appears with tonight's agenda and your Table Topic.
+SAY: *"This is the main feature — a live club meeting inside your browser. Ahmad is the host, and the room argues back at you. Every word I say is measured by Revolab's speech recognition."*
 
-**Close (last 5s, over the home page):** *"BM and English, equal citizens — same room, same voices, same metrics. Every surface is your spoken voice. That's Residuals."*
+**Part 3 — The live meeting (0:40–2:20) — the most important part**
+DO:
+1. Ahmad opens the meeting immediately (his opening line is pre-generated, so it never fails) and reads the topic in Malay.
+2. Speak in Malay for ~15 seconds (first pass), then stop. Ahmad bridges and invites you to continue.
+3. Speak again in Malay (second pass). When you stop, **Wei Ling speaks in a different female voice** — she disagrees with your point and dares you to defend it.
+4. Answer her in Malay (third pass). Then **Ravi speaks in a third voice** — he attacks the weakest part of your argument.
+5. Give a short closing line in Malay. Ahmad thanks you and the **meeting report appears instantly**.
+6. Scroll the report slowly: level estimate, Delivery/Content bars, pace vs the 110–160 healthy range, filler words, pauses, a table of every pass (your own words), and "Before the next meeting" notes.
 
-### Live-walkthrough variant (if presenting in person)
+SAY while they speak: *"Notice three completely different voices. Wei Ling just argued against MY point — she reacted to what I actually said. Ravi is pressing the weakest part of my argument."*
+SAY on the report: *"This report never waits for the AI. Every number comes from Revolab speech recognition. The shaded gaps on the timeline are my real hesitations."*
 
-Same beats, but interactively — invite the judge to pick:
-- Let them choose the **onboarding answers** → show the recommendation follows
-- Let them pick the **language pill** and the **topic** (bookmark `?topic=` for all four)
-- Take **one question from the floor** and answer it as a live pass — the room handles it
-- Q&A ammo, one line each:
-  - *Feasibility:* "It runs on one machine — FastAPI, a local vLLM for the brains, LiveKit with hand-written Revolab STT/TTS plugins. No RevoCall. Everything fails soft: if the LLM dies, the meeting still runs and every number still comes from Revolab STT."
-  - *Alignment:* "Revolab is the whole product: STT measures every pass — diarization timestamps give the pauses — and TTS gives each club member their own voice, streamed."
-  - *Impact:* "Toastmasters proved people pay for rooms to practise in; in Malaysia those clubs are English-only. BM — the language everyone is examined in — has nothing. This is that room, on demand."
-  - *UX:* "Onboarding tells you where to start; the room talks with you, not at you; the report lands instantly and names the one thing to fix, with a drill one tap away."
+**Part 4 — Solo practice drill (2:20–2:40)**
+DO: Go back to Practice. Answer one question out loud with a deliberate "umm" and a two-second pause. Show the timeline gap, the pace bar, and Replay (your own voice). Click "Critique my answer" for feedback plus a model answer.
+SAY: *"Every drill works the same way — my own voice, measured, with a model answer to compare against."*
 
-Recording gotchas: the opener is pre-generated so it always plays; if the GPU is busy the reply lag is ~1s — natural, not broken. Never show the world-leader preset cold (always pre-warm both). If you flub a pass in BM, just keep going — short passes mean the host invites a closing line instead of ending (the discussion ends on how much you've said, not a fixed count).
+**Part 5 — World leader + close (2:40–3:00)**
+DO: Open "Learn from a world leader", click Obama (pre-warmed). Show his measured delivery and technique cards with real quotes. Then show the home progress card.
+SAY: *"The same ruler measures Obama and me. Toastmasters charges fees and meets on a fixed schedule; this room opens at 2 a.m., in Malay — the language every Malaysian student is examined in. That is the business opportunity."*
+FINAL LINE: *"Malay and English are equal here — same room, same voices, same measurements. Everything you saw was my real spoken voice. That is Residuals."*
+
+**If you present live instead:** same steps, but let the judges pick the onboarding answers, the language, and the topic — and take one audience question as a live speaking pass. Short Q&A answers:
+- Feasibility: *"It runs on one machine. If the AI part fails, the meeting still runs and every number still comes from Revolab speech recognition."*
+- Revolab usage: *"Revolab is the whole product — speech recognition measures every pass and finds the pauses; text-to-speech gives each club member their own voice."*
+- Impact: *"Anyone who must speak well in Malay or English — students, graduates facing interviews, working adults. Malay-speaking practice rooms basically do not exist."*
+- UX: *"It tells you where to start, the room talks with you, and the report appears instantly and names exactly what to fix next."*
+
+Gotchas: never show a world leader cold (always pre-warm); if you make a mistake in Malay just keep talking — the meeting ends based on how much you have spoken, not a fixed number of turns; always use a private window.
 
 ## Run instructions (paste into the email)
 
