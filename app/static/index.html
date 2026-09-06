@@ -161,28 +161,38 @@
   <p class="baseline-hint hidden" id="baselineHint">New here? <button class="hint-btn" id="baselineBtn">Start with a 60-second baseline →</button></p>
 
   <div class="card" id="onboardCard" style="margin-bottom:22px;">
-    <div class="section-head"><span class="section-title">What do you want to improve?</span></div>
-    <div class="mode-grid compact" id="onboardGrid" style="margin-top:10px;">
-      <button class="mode-card goal-card" data-mode="practice">
-        <div class="icon" data-icon="target"></div>
-        <h2>Confidence</h2>
-        <p>Warm up with one open question, no structure — a low-pressure place to start.</p>
-      </button>
-      <button class="mode-card goal-card" data-mode="session">
-        <div class="icon" data-icon="clipboard"></div>
-        <h2>Interviews</h2>
-        <p>Three adaptive questions, scored like a real panel round.</p>
-      </button>
-      <button class="mode-card goal-card" data-mode="speech_analysis">
-        <div class="icon" data-icon="cap"></div>
-        <h2>Structure</h2>
-        <p>See how Obama or Mahathir build an argument, then try it yourself.</p>
-      </button>
-      <button class="mode-card goal-card" data-mode="bm_lisan">
-        <div class="icon" data-icon="spark"></div>
-        <h2>Bahasa Malaysia</h2>
-        <p>Practice signposting phrases live — "pada pendapat saya", "sebagai contoh".</p>
-      </button>
+    <div id="onboardStep1">
+      <div class="section-head"><span class="section-title">Let's find the right practice for you</span></div>
+      <p class="sub" style="margin-top:6px;">Which language do you want to practice in?</p>
+      <div class="row" style="margin-top:16px; gap:12px;">
+        <button class="btn btn-primary btn-lg" id="onboardLangMs">Bahasa Malaysia</button>
+        <button class="btn btn-primary btn-lg" id="onboardLangEn">English</button>
+      </div>
+    </div>
+
+    <div class="hidden" id="onboardStep2">
+      <div class="section-head">
+        <span class="section-title">What do you want to improve?</span>
+        <button class="btn btn-ghost" id="onboardBack" style="font-size:0.82rem; padding:6px 12px;">← change language</button>
+      </div>
+      <p class="sub" style="margin-top:6px;">Practicing in <b id="onboardLangLabel"></b>.</p>
+      <div class="mode-grid compact" id="onboardGoals" style="margin-top:14px;">
+        <button class="mode-card goal-card" data-goal="fillers">
+          <div class="icon" data-icon="target"></div>
+          <h2>Cut down filler words</h2>
+          <p>Warm up with one open question and watch your "um"s and pauses drop.</p>
+        </button>
+        <button class="mode-card goal-card" data-goal="structure">
+          <div class="icon" data-icon="cap"></div>
+          <h2 id="onboardStructureTitle">Structure your sentences</h2>
+          <p id="onboardStructureDesc"></p>
+        </button>
+        <button class="mode-card goal-card" data-goal="interview">
+          <div class="icon" data-icon="clipboard"></div>
+          <h2>Handle interview questions</h2>
+          <p>Three adaptive questions, scored like a real panel round.</p>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1185,6 +1195,38 @@ $('mimicMicBtn').onclick=async()=>{
     $('mimicCaption').textContent="Listening — tap Stop when you're done.";
   }catch(e){ $('mimicCaption').textContent='Microphone access denied or unavailable.'; }
 };
+
+/* ---------- onboarding: language, then goal ---------- */
+let onboardLang='ms';
+function pickOnboardLang(lang){
+  onboardLang=lang;
+  currentLanguage=lang;
+  setActiveLang(lang);
+  $('onboardLangLabel').textContent = lang==='ms' ? 'Bahasa Malaysia' : 'English';
+  if(lang==='ms'){
+    $('onboardStructureTitle').textContent='Structure your sentences';
+    $('onboardStructureDesc').textContent='Practice signposting phrases live — "pada pendapat saya", "sebagai contoh".';
+  }else{
+    $('onboardStructureTitle').textContent='Structure like a world leader';
+    $('onboardStructureDesc').textContent='See how Obama or Mahathir build an argument, then try it yourself.';
+  }
+  $('onboardStep1').classList.add('hidden');
+  $('onboardStep2').classList.remove('hidden');
+}
+$('onboardLangMs').onclick=()=>pickOnboardLang('ms');
+$('onboardLangEn').onclick=()=>pickOnboardLang('en');
+$('onboardBack').onclick=()=>{ $('onboardStep2').classList.add('hidden'); $('onboardStep1').classList.remove('hidden'); };
+document.querySelectorAll('#onboardGoals .mode-card').forEach(card=>{
+  card.onclick=()=>{
+    const g=card.dataset.goal;
+    if(g==='fillers'){ show(sessionView); startMode('practice'); return; }
+    if(g==='interview'){ show(sessionView); startMode('session'); return; }
+    if(g==='structure'){
+      if(onboardLang==='ms'){ show(sessionView); startMode('bm_lisan', BM_THEMES[Math.floor(Math.random()*BM_THEMES.length)].id); }
+      else{ show(speechView); }
+    }
+  };
+});
 
 hydrateIcons();
 loadHistory();

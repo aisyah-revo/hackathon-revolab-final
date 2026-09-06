@@ -155,9 +155,10 @@ identity is speech practice.
 - Genuinely bilingual: BM and English are equal citizens — same room, same
   roles, same metrics, not a settings flag
 - One lead coach, one clear front door: Coach Maya runs every solo drill
-  (no persona picker to choose from), and a home-page "What do you want to
-  improve?" picker routes a new learner straight to the matching drill by
-  goal instead of a flat grid of cards to decode
+  (no persona picker to choose from), and a 2-step home-page onboarding
+  wizard — language, then goal (cut fillers / structure sentences / handle
+  interviews) — routes a new learner straight into the matching drill with
+  the right language pre-set, instead of a flat grid of cards to decode
 
 ## 9. Status / evidence on hand
 

@@ -63,9 +63,10 @@ it live*:
 
 Coach Maya leads every solo drill (no persona picker — one warm, consistent
 coach), in either English or Bahasa Malaysia, and all modes share the same
-analytics. A home-page onboarding picker ("What do you want to improve?")
-routes a new learner straight to the matching drill by goal instead of a
-flat grid of cards.
+analytics. A 2-step home-page onboarding wizard — which language, then what
+to improve (cut filler words, structure your sentences, handle interview
+questions) — routes a new learner straight into the matching drill with the
+right language already set, instead of a flat grid of cards to decode.
 
 ## What it uses Revolab for
 

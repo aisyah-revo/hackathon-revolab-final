@@ -22,7 +22,6 @@ with sync_playwright() as p:
     # ---------- A. structure (real history present) ----------
     a = pg.evaluate("""() => {
       const vis = el => el && !el.classList.contains('hidden');
-      const onboard = document.getElementById('onboardGrid');
       const featGrid = document.querySelector('[data-mode="muet_live"]').closest('.mode-grid');
       const drills = featGrid.nextElementSibling.id === 'progressCard'
         ? document.querySelectorAll('.mode-grid')[2] : null;
@@ -34,7 +33,8 @@ with sync_playwright() as p:
       const focus = document.getElementById('homeFocus');
       return {
         sub: document.querySelector('.sub').textContent,
-        onboardGoals: [...onboard.querySelectorAll('.mode-card')].map(c => c.dataset.mode),
+        onboardStep1Visible: vis(document.getElementById('onboardStep1')),
+        onboardStep2Hidden: !vis(document.getElementById('onboardStep2')),
         featCards: featGrid.querySelectorAll('.mode-card').length,
         featIsLive: !!featGrid.querySelector('[data-mode="muet_live"]'),
         progressBetween: featGrid.nextElementSibling.id === 'progressCard'
@@ -50,8 +50,8 @@ with sync_playwright() as p:
       };
     }""")
     ok("Drill the delivery" in a["sub"] and "The Podium" in a["sub"], "A: sub is the journey line")
-    ok(a["onboardGoals"] == ["practice", "session", "speech_analysis", "bm_lisan"],
-       f"A: onboarding goal picker routes to the right modules ({a['onboardGoals']})")
+    ok(a["onboardStep1Visible"] and a["onboardStep2Hidden"],
+       "A: onboarding opens on step 1 (language), step 2 (goal) hidden until answered")
     ok(a["featCards"] == 1 and a["featIsLive"], "A: featured grid = The Podium room alone")
     ok(a["progressBetween"], "A: progress card sits between room and drills")
     ok("Build what the room measures" in a["drillsHead"], "A: drills section labelled")
@@ -68,6 +68,44 @@ with sync_playwright() as p:
     ok(m.evaluate("() => document.documentElement.scrollWidth <= 451"),
        "A: mobile no horizontal overflow")
     m.close()
+
+    # ---------- A2. onboarding wizard: language, then goal, routes correctly ----------
+    def onboard_flow(lang_btn, goal, expect_view, expect_mode=None):
+        w = b.new_page(viewport={"width": 1440, "height": 1000})
+        w.goto(f"{BASE}/", wait_until="networkidle")
+        w.click(f"#{lang_btn}")
+        w.wait_for_timeout(200)
+        step2 = w.evaluate("""() => ({
+          step1Hidden: document.getElementById('onboardStep1').classList.contains('hidden'),
+          step2Visible: !document.getElementById('onboardStep2').classList.contains('hidden'),
+          langLabel: document.getElementById('onboardLangLabel').textContent,
+        })""")
+        w.click(f'#onboardGoals .mode-card[data-goal="{goal}"]')
+        w.wait_for_timeout(400)
+        result = w.evaluate(f"""() => ({{
+          viewVisible: !document.getElementById('{expect_view}').classList.contains('hidden'),
+          mode: typeof mode !== 'undefined' ? mode : null,
+          lang: typeof currentLanguage !== 'undefined' ? currentLanguage : null,
+        }})""")
+        w.close()
+        return step2, result
+
+    step2, r = onboard_flow("onboardLangMs", "fillers", "sessionView")
+    ok(step2["step1Hidden"] and step2["step2Visible"] and "Bahasa Malaysia" in step2["langLabel"],
+       f"A2: picking a language advances to the goal step ({step2})")
+    ok(r["viewVisible"] and r["mode"] == "practice" and r["lang"] == "ms",
+       f"A2: BM + cut fillers -> practice, BM ({r})")
+
+    _, r = onboard_flow("onboardLangMs", "structure", "sessionView")
+    ok(r["viewVisible"] and r["mode"] == "bm_lisan" and r["lang"] == "ms",
+       f"A2: BM + structure -> signposting drill ({r})")
+
+    _, r = onboard_flow("onboardLangEn", "structure", "speechView")
+    ok(r["viewVisible"], f"A2: English + structure -> learn from a world leader ({r})")
+
+    _, r = onboard_flow("onboardLangEn", "interview", "sessionView")
+    ok(r["viewVisible"] and r["mode"] == "session" and r["lang"] == "en",
+       f"A2: English + interview -> mock interview, EN ({r})")
 
     # ---------- B. empty history -> baseline hint, no card ----------
     e = pg.evaluate("""() => {
