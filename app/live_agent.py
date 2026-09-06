@@ -158,9 +158,13 @@ class ClubAgent(Agent):
     actually said. The analysis (every count, the full evaluation) is the
     on-screen meeting report, published the moment the discussion ends."""
 
-    # the discussion runs four speaking passes: bridge, Wei Ling's counter,
-    # Ravi's challenge, then the host closes and the report carries the analysis
-    BRIDGE_UNTIL = 4
+    # the discussion's end is decided by how much the speaker has actually
+    # said, not a fixed pass count. Pass 1 = host bridge, pass 2 = Wei Ling's
+    # counter, pass 3 = Ravi's challenge; from pass 4 the host closes once
+    # the speech window is comfortably filled — or at the cap, whichever
+    # comes first (a metronome of very short passes still ends).
+    MAX_PASSES = 5      # hard cap — a metronome of very short passes still ends
+    CLOSE_SPEECH_S = 75 # close once this much speech is inside the 60–120s window
 
     def __init__(self, *, topic: dict, topic_index: int, language: str):
         self.topic = topic
@@ -320,65 +324,17 @@ class ClubAgent(Agent):
             {**result, "content_score": content["content_score"], "text": transcript[:180]}
         )
 
-        if seg < self.BRIDGE_UNTIL:
-            # this is a discussion, not a report reading: the two role players
-            # CONTRA the speaker mid-meeting to pull more speech out of them —
-            # the counting and evaluation live in the on-screen report, later
-            lang_name = "Bahasa Malaysia" if self.language == "ms" else "English"
-            if seg == 2:
-                # Wei Ling argues the other side of the speaker's point
-                excerpt = (self._spoken[-1] or "")[:250]
-                try:
-                    self._set_voice(AH_COUNTER, "counter-argument")
-                    await self.session.generate_reply(
-                        instructions=(
-                            f"You are {AH_COUNTER['name']}, speaking {lang_name}. You are not counting "
-                            "anything now — you are a discussion partner with the floor. Take the "
-                            "opposite side of the speaker's main point, reacting to what they actually "
-                            f"said: \"{excerpt}\". Make ONE concrete counter-argument or a sharp "
-                            "'what about...' question, then dare them to defend it and keep talking "
-                            "(energy like: 'saya masih tak puas hati — buat saya percaya'). Two or "
-                            "three sentences, playful but pointed — you want MORE speech from them, "
-                            "never less. Never mention counts, pace, fillers or delivery. /no_think"
-                        )
-                    )
-                except Exception:
-                    logger.exception("Wei Ling's counter failed — continuing with the bridge")
-                self._set_voice(HOST, "handing the floor back")
-                new_message.content = [
-                    *new_message.content,
-                    f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
-                    "ONE short sentence with a smile: acknowledge the challenge and hand the "
-                    "floor back — the speaker should answer her now. /no_think]",
-                ]
-                return
-            if seg == 3:
-                # Ravi plays devil's advocate on the weakest link so far
-                excerpt = (self._spoken[-1] or "")[:250]
-                try:
-                    self._set_voice(EVALUATOR, "devil's advocate")
-                    await self.session.generate_reply(
-                        instructions=(
-                            f"You are {EVALUATOR['name']}, speaking {lang_name}. The formal evaluation "
-                            "comes later, on screen — right now you play devil's advocate. From the "
-                            f"speaker's latest words: \"{excerpt}\", find the weakest link in their "
-                            "argument and press it: one pointed challenge, demand one concrete example, "
-                            "and push them to close stronger ('buat saya tak dapat sanggah'). Three or "
-                            "four sentences, warm but relentless — pull more and better speech out of "
-                            "them. Never evaluate delivery, never mention counts. /no_think"
-                        )
-                    )
-                except Exception:
-                    logger.exception("Ravi's challenge failed — continuing with the bridge")
-                self._set_voice(HOST, "handing the floor back")
-                new_message.content = [
-                    *new_message.content,
-                    f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
-                    "ONE short sentence: hand the floor back for the speaker's closing — this "
-                    "is their chance to answer Ravi and finish strong. /no_think]",
-                ]
-                return
-            # seg 1: the host bridges, one line, and hands the floor back
+        # this is a discussion, not a report reading: the two role players
+        # CONTRA the speaker mid-meeting to pull more speech out of them —
+        # the counting and evaluation live in the on-screen report, later.
+        # The end is dynamic, not a fixed pass count: after both have
+        # challenged (pass 3), the host closes once the Table Topics window
+        # is comfortably filled — or at the pass cap, whichever comes first.
+        speech_s = sum(t.get("duration_s", 0.0) for t in self.turn_scores)
+        lang_name = "Bahasa Malaysia" if self.language == "ms" else "English"
+
+        if seg == 1:
+            # the host bridges, one line, and hands the floor back
             self._set_voice(HOST, "bridging mid-speech")
             new_message.content = [
                 *new_message.content,
@@ -389,7 +345,78 @@ class ClubAgent(Agent):
             ]
             return
 
-        # final segment: the host thanks the speaker and points at the report
+        if seg == 2:
+            # Wei Ling argues the other side of the speaker's point
+            excerpt = (self._spoken[-1] or "")[:250]
+            try:
+                self._set_voice(AH_COUNTER, "counter-argument")
+                await self.session.generate_reply(
+                    instructions=(
+                        f"You are {AH_COUNTER['name']}, speaking {lang_name}. You are not counting "
+                        "anything now — you are a discussion partner with the floor. Take the "
+                        "opposite side of the speaker's main point, reacting to what they actually "
+                        f"said: \"{excerpt}\". Make ONE concrete counter-argument or a sharp "
+                        "'what about...' question, then dare them to defend it and keep talking "
+                        "(energy like: 'saya masih tak puas hati — buat saya percaya'). Two or "
+                        "three sentences, playful but pointed — you want MORE speech from them, "
+                        "never less. Never mention counts, pace, fillers or delivery. /no_think"
+                    )
+                )
+            except Exception:
+                logger.exception("Wei Ling's counter failed — continuing with the bridge")
+            self._set_voice(HOST, "handing the floor back")
+            new_message.content = [
+                *new_message.content,
+                f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
+                "ONE short sentence with a smile: acknowledge WEI LING's challenge by name "
+                "and hand the floor back — the speaker should answer Wei Ling now. Never "
+                "mention Ravi. /no_think]",
+            ]
+            return
+
+        if seg == 3:
+            # Ravi plays devil's advocate on the weakest link so far
+            excerpt = (self._spoken[-1] or "")[:250]
+            try:
+                self._set_voice(EVALUATOR, "devil's advocate")
+                await self.session.generate_reply(
+                    instructions=(
+                        f"You are {EVALUATOR['name']}, speaking {lang_name}. The formal evaluation "
+                        "comes later, on screen — right now you play devil's advocate. From the "
+                        f"speaker's latest words: \"{excerpt}\", find the weakest link in their "
+                        "argument and press it: one pointed challenge, demand one concrete example, "
+                        "and push them to close stronger ('buat saya tak dapat sanggah'). Three or "
+                        "four sentences, warm but relentless — pull more and better speech out of "
+                        "them. Never evaluate delivery, never mention counts. /no_think"
+                    )
+                )
+            except Exception:
+                logger.exception("Ravi's challenge failed — continuing with the bridge")
+            self._set_voice(HOST, "handing the floor back")
+            new_message.content = [
+                *new_message.content,
+                f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
+                "ONE short sentence: hand the floor back for the speaker's closing — this "
+                "is their chance to answer RAVI by name and finish strong. Never mention "
+                "Wei Ling. /no_think]",
+            ]
+            return
+
+        # seg >= 4: both challengers have spoken — decide whether the
+        # discussion has had enough of the speaker's voice
+        if speech_s < self.CLOSE_SPEECH_S and seg < self.MAX_PASSES:
+            self._set_voice(HOST, "calling for the close")
+            new_message.content = [
+                *new_message.content,
+                f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
+                "two short sentences: react briefly to one specific thing they just said, "
+                "then tell them they've held the floor well — invite ONE strong closing "
+                "line to finish the discussion. Do not evaluate them. /no_think]",
+            ]
+            return
+
+        # the discussion is over: the host thanks the speaker and points at
+        # the report
         self._set_voice(HOST, "closing the discussion")
         new_message.content = [
             *new_message.content,
