@@ -82,6 +82,11 @@
   .notes-list{ display:flex; flex-direction:column; gap:10px; }
   .notes-list p{ margin:0; font-size:0.95rem; line-height:1.6; font-weight:500; color:var(--text); }
   .notes-list p::before{ content:'—'; color:var(--berry); font-weight:650; margin-right:9px; }
+  .technique-item{ padding:14px 16px; border-radius:10px; background:var(--berry-soft); border:1px solid rgba(168,38,75,0.18); margin-bottom:10px; }
+  .technique-item:last-child{ margin-bottom:0; }
+  .technique-item .tname{ font-size:0.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--berry-2); display:block; margin-bottom:6px; }
+  .technique-item .tquote{ margin:0 0 6px; font-style:italic; color:var(--text-2); font-size:0.92rem; }
+  .technique-item .tnote{ margin:0; font-size:0.88rem; color:var(--text); }
   .turn-cell{ max-width:280px; }
   .turn-cell .muted{ display:block; margin-top:2px; }
   .agenda{ display:flex; flex-direction:column; gap:7px; margin-top:10px; padding:0; list-style:none; counter-reset:ag; }
@@ -432,10 +437,10 @@ function renderMeetingReport(r){
     </div>
 
     <div class="card">
-      <div class="section-head"><span class="section-title">Model answer</span></div>
-      <p class="sub" style="margin-top:0;">See a strong example answer to tonight's Table Topic.</p>
+      <div class="section-head"><span class="section-title">Critique &amp; model answer</span></div>
+      <p class="sub" style="margin-top:0;">See how you structured tonight's Table Topic, and a strong example answer to compare against.</p>
       <div class="row" style="margin-top:10px;">
-        <button class="btn btn-ghost" id="meetingModelBtn"><span class="btn-icon" data-icon="spark"></span> See a model answer</button>
+        <button class="btn btn-ghost" id="meetingModelBtn"><span class="btn-icon" data-icon="spark"></span> Critique my speech</button>
       </div>
       <div class="callout callout-coach hidden" id="meetingModelBox" style="margin-top:12px;"></div>
     </div>
@@ -459,24 +464,32 @@ function renderMeetingReport(r){
   window.scrollTo(0,0);
 
   const meetingBtn=$('meetingModelBtn'), meetingBox=$('meetingModelBox');
+  const sectionLabel=t=>`<span style="display:block; font-size:0.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--berry-2); margin-bottom:8px;">${t}</span>`;
   if(r.segments===0){ meetingBtn.classList.add('hidden'); }
   else meetingBtn.onclick=async()=>{
-    meetingBtn.disabled=true; meetingBtn.textContent='Thinking of a model answer…';
+    meetingBtn.disabled=true; meetingBtn.textContent='Critiquing your speech…';
     try{
-      const f=new FormData();
-      f.append('question', r.topic.question);
-      f.append('transcript', r.turn_detail.map(t=>t.text||'').join(' '));
-      f.append('language', r.language);
-      const d=await (await fetch('/api/suggest-reply',{method:'POST',body:f})).json();
-      if(d.suggested_reply){
-        meetingBox.innerHTML=`<p style="margin:0 0 8px;">${d.suggested_reply}</p>${d.note?`<p class="muted" style="margin:0; font-size:0.85rem; font-weight:500;">${d.note}</p>`:''}`;
-        meetingBox.classList.remove('hidden');
-        meetingBtn.classList.add('hidden');
-      }else{
-        meetingBox.innerHTML=`<p style="margin:0;">${d.note||'Model answer unavailable right now.'}</p>`;
-        meetingBox.classList.remove('hidden');
-        meetingBtn.disabled=false; meetingBtn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again';
-      }
+      const transcript=r.turn_detail.map(t=>t.text||'').join(' ');
+      const f1=new FormData();
+      f1.append('question', r.topic.question); f1.append('transcript', transcript); f1.append('language', r.language);
+      const f2=new FormData();
+      f2.append('transcript', transcript); f2.append('speaker_label', 'you');
+      const [d, s]=await Promise.all([
+        fetch('/api/suggest-reply',{method:'POST',body:f1}).then(x=>x.json()),
+        fetch('/api/analyze-structure',{method:'POST',body:f2}).then(x=>x.json()),
+      ]);
+      const techniques=(s.techniques||[]);
+      const critique = techniques.length
+        ? techniques.map(t=>`<div class="technique-item"><span class="tname">${t.name}</span><p class="tquote">"${t.quote}"</p><p class="tnote">${t.note||''}</p></div>`).join('')
+        : `<p style="margin:0;">No clear named technique yet — worth reaching for one deliberately next time (PREP, a rule of three, a concrete example).</p>`;
+      const gap = (s.gaps&&s.gaps.length) ? `<p style="margin:10px 0 0; font-weight:600;">${s.gaps[0]}</p>` : '';
+      const reply = d.suggested_reply
+        ? `<p style="margin:0 0 8px;">${d.suggested_reply}</p>${d.note?`<p class="muted" style="margin:0; font-size:0.85rem; font-weight:500;">${d.note}</p>`:''}`
+        : `<p style="margin:0;">${d.note||'Model answer unavailable right now.'}</p>`;
+      meetingBox.innerHTML=`<div>${sectionLabel('Your structure — critique')}${critique}${gap}</div>`
+        + `<div style="margin-top:16px; padding-top:16px; border-top:1px solid rgba(63,122,86,0.2);">${sectionLabel('Model answer — suggestion')}${reply}</div>`;
+      meetingBox.classList.remove('hidden');
+      meetingBtn.classList.add('hidden');
     }catch(e){
       meetingBtn.disabled=false; meetingBtn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again';
     }

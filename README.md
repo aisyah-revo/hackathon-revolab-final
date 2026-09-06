@@ -99,12 +99,16 @@ a report's drill button) always bypasses it too.
   `app/content_scoring.py`, called over an OpenAI-compatible endpoint, with a
   neutral fallback if it's unreachable. No answer data leaves the stack.
 - Every report (Latihan analysis, the world-leader mimic report, The
-  Podium's meeting report) has a **"See a model answer"** button —
+  Podium's meeting report) has a **critique + model answer** button —
   `suggest_reply()` in `app/content_scoring.py` writes a short, concrete
   example answer to the exact question just asked, in the same language,
-  structured with PREP or STAR depending on the question type. On request
-  only, never computed eagerly, so it never slows down seeing your own
-  delivery numbers.
+  structured with PREP or STAR depending on the question type; the Latihan
+  analysis view and The Podium's meeting report pair it with the same
+  structural critique the world-leader feature runs
+  (`analyze_structure()` in `app/rhetoric_analysis.py`) on the learner's
+  own transcript — named techniques used, plus the single biggest gap.
+  On request only, never computed eagerly, so it never slows down seeing
+  your own delivery numbers.
 
 ## Run it locally
 

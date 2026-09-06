@@ -81,12 +81,13 @@ score (58) is what's honest and low here, exactly because a short 2-pass
 answer hadn't fully developed the argument. Good "the numbers don't flatter
 you" evidence.
 
-**"See a model answer"** — every report (Latihan, the world-leader mimic
-report, The Podium's meeting report) has a button that writes a concrete
-example answer to the exact question just asked, in the same language,
-structured with PREP or STAR (`suggest_reply()` in
-`app/content_scoring.py`). On request only, never eager, so it can't slow
-down seeing your own numbers.
+**Critique + model answer** — Latihan and The Podium's meeting report both
+have a button that pairs two things: the same structural critique the
+world-leader feature runs (named techniques used, plus the biggest gap —
+`analyze_structure()`), and a concrete model answer to the exact question
+just asked, in the same language, structured with PREP or STAR
+(`suggest_reply()` in `app/content_scoring.py`). On request only, never
+eager, so it can't slow down seeing your own numbers.
 
 ## 5. The loop — three surfaces, one trajectory
 

@@ -374,7 +374,7 @@
       <div class="chips" id="phraseChips" style="margin-top:10px;"></div>
       <div class="phrase-note" id="phraseNote"></div>
       <div class="row no-print" style="margin-top:14px;">
-        <button class="btn btn-ghost" id="modelAnswerBtn"><span class="btn-icon" data-icon="spark"></span> See a model answer</button>
+        <button class="btn btn-ghost" id="modelAnswerBtn"><span class="btn-icon" data-icon="spark"></span> Critique my answer</button>
       </div>
       <div class="callout callout-focus hidden" id="modelAnswerBox" style="margin-top:12px;"></div>
     </div>
@@ -515,23 +515,49 @@ let lastRecordingUrl=null;
 let modelAnswerCtx=null;
 
 /* ---------- model answer — shown on request, never eagerly ---------- */
-async function fetchModelAnswer(btn, box, ctx){
+function sectionLabelHtml(text){
+  return `<span style="display:block; font-size:0.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--berry-2); margin-bottom:8px;">${text}</span>`;
+}
+function critiqueBlockHtml(s){
+  const techniques=(s&&s.techniques)||[];
+  const body = techniques.length
+    ? techniques.map(t=>`<div class="technique-item"><span class="tname">${t.name}</span><p class="tquote">"${t.quote}"</p><p class="tnote">${t.note||''}</p></div>`).join('')
+    : `<p class="muted" style="margin:0;">No clear named technique yet — worth reaching for one deliberately next time (PREP, a rule of three, a concrete example).</p>`;
+  const gap = (s&&s.gaps&&s.gaps.length) ? `<p style="margin:10px 0 0; font-weight:600;">${s.gaps[0]}</p>` : '';
+  return `${sectionLabelHtml('Your structure — critique')}${body}${gap}`;
+}
+function replyBlockHtml(d){
+  return d.suggested_reply
+    ? `${sectionLabelHtml('Model answer — suggestion')}<p style="margin:0 0 8px;">${d.suggested_reply}</p>${d.note?`<p class="muted" style="margin:0; font-size:0.85rem;">${d.note}</p>`:''}`
+    : `${sectionLabelHtml('Model answer — suggestion')}<p class="muted" style="margin:0;">${d.note||'Model answer unavailable right now.'}</p>`;
+}
+
+/* includeCritique=false where structural critique is already shown eagerly
+   above (the world-leader mimic report) — avoids showing it twice. */
+async function fetchModelAnswer(btn, box, ctx, includeCritique=true){
   if(!ctx || !ctx.question){ return; }
-  btn.disabled=true; btn.textContent='Thinking of a model answer…';
+  btn.disabled=true; btn.textContent=includeCritique?'Critiquing your answer…':'Thinking of a model answer…';
   try{
-    const f=new FormData();
-    f.append('question',ctx.question); f.append('transcript',ctx.transcript||'');
-    f.append('language',ctx.language||'en'); f.append('category',ctx.category||'');
-    const d=await (await fetch('/api/suggest-reply',{method:'POST',body:f})).json();
-    if(d.suggested_reply){
-      box.innerHTML = `<p style="margin:0 0 8px;">${d.suggested_reply}</p>${d.note?`<p class="muted" style="margin:0; font-size:0.85rem;">${d.note}</p>`:''}`;
-      box.classList.remove('hidden');
-      btn.classList.add('hidden');
+    const f1=new FormData();
+    f1.append('question',ctx.question); f1.append('transcript',ctx.transcript||'');
+    f1.append('language',ctx.language||'en'); f1.append('category',ctx.category||'');
+    const replyPromise=fetch('/api/suggest-reply',{method:'POST',body:f1}).then(r=>r.json());
+
+    let d, s=null;
+    if(includeCritique){
+      const f2=new FormData();
+      f2.append('transcript',ctx.transcript||''); f2.append('speaker_label','you');
+      [d, s] = await Promise.all([replyPromise, fetch('/api/analyze-structure',{method:'POST',body:f2}).then(r=>r.json())]);
     }else{
-      box.innerHTML = `<p class="muted" style="margin:0;">${d.note||'Model answer unavailable right now.'}</p>`;
-      box.classList.remove('hidden');
-      btn.disabled=false; btn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again';
+      d = await replyPromise;
     }
+
+    box.innerHTML = includeCritique
+      ? `<div>${critiqueBlockHtml(s)}</div><div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--rule);">${replyBlockHtml(d)}</div>`
+      : replyBlockHtml(d);
+    box.classList.remove('hidden');
+    if(d.suggested_reply || includeCritique) btn.classList.add('hidden');
+    else{ btn.disabled=false; btn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again'; }
   }catch(e){
     btn.disabled=false; btn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again';
   }
@@ -807,7 +833,7 @@ function renderAnalysis(d){
   $('analysisMeta').textContent = `${d.duration_s}s answer${d.detected_language?` · detected ${d.detected_language==='ms'?'Bahasa Malaysia':'English'}`:''}`;
   $('modelAnswerBox').classList.add('hidden'); $('modelAnswerBox').innerHTML='';
   $('modelAnswerBtn').disabled=false; $('modelAnswerBtn').classList.toggle('hidden', noSpeech);
-  $('modelAnswerBtn').innerHTML='<span class="btn-icon" data-icon="spark"></span> See a model answer';
+  $('modelAnswerBtn').innerHTML='<span class="btn-icon" data-icon="spark"></span> Critique my answer';
   modelAnswerCtx = {question: currentPrompt, transcript: d.transcript, language: d.detected_language||currentLanguage, category: currentCategory};
 
   // WPM shown against the 110–160 healthy speaking range, not as a naked number
@@ -1174,7 +1200,7 @@ function renderMimicReport(d){
     $('mimicModelBtn').onclick=()=>fetchModelAnswer($('mimicModelBtn'), $('mimicModelBox'), {
       question: lastTopic ? lastTopic.question : '', transcript: d.transcript||'',
       language: d.detected_language||currentLanguage, category: 'Table Topic',
-    });
+    }, false); // critique already shown eagerly above (mimicTechniques/mimicGaps) — don't repeat it
   }
 }
 
