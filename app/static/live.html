@@ -168,7 +168,7 @@
     <div>
       <span class="badge">The Podium · tonight's Table Topic</span>
       <h1 class="h-section" style="font-size:1.7rem; margin-top:10px;">Tonight, you're the Table Topics speaker.</h1>
-      <p class="room-context">One impromptu question, ninety seconds on the floor — then Ahmad, Wei Ling and Ravi report back on exactly how you did, live.</p>
+      <p class="room-context">One impromptu question, and a room that argues back — Ahmad hosts while Wei Ling and Ravi challenge your points; the report shows exactly how you did.</p>
     </div>
     <div class="row">
       <div class="field"><span class="field-label">Language</span><div class="segmented" id="langPills"></div></div>
@@ -191,7 +191,7 @@
 
       <div class="card" id="howCard">
         <div class="section-head"><span class="section-title">How the meeting runs</span></div>
-        <p class="sub" style="margin-top:0;">This is a live club meeting, not push-to-talk. Ahmad opens the night, announces the agenda and reads your Table Topic. When he hands you the floor — speak. One to two minutes, in as many passes as you need; every pass is transcribed and measured with Revolab STT. After your third pass (or when you end the meeting), the roles report: Wei Ling reads the Ah-Counter's counts, Ravi delivers your evaluation, and your meeting report appears on screen.</p>
+        <p class="sub" style="margin-top:0;">This is a live discussion, not push-to-talk. Ahmad opens the night, announces the agenda and reads your Table Topic. When he hands you the floor — speak. One to two minutes, in as many passes as you need; every pass is transcribed and measured with Revolab STT. And it's a real discussion: Wei Ling will argue against your point, and Ravi will press the weakest link in your case — answer them, defend your position, talk more. When you finish (or hit End meeting), your meeting report appears on screen: every count and the full evaluation.</p>
         <p class="muted" style="margin-top:10px;">The meeting runs in Bahasa Malaysia by default — switch to English any time before starting.</p>
         <p class="muted" style="margin-top:10px;">Use <b>PREP</b>, the technique real Toastmasters teach for impromptu answers: make your <b>P</b>oint, give a <b>R</b>eason, add an <b>E</b>xample — then restate your <b>P</b>oint to close.</p>
       </div>
@@ -495,12 +495,12 @@ startBtn.onclick=startCall;
 const waitForReport = () => new Promise(res=>{
   reportResolve=res;
   // the on-screen report lands almost immediately after End (it doesn't wait
-  // for the spoken role reports); the generous ceiling covers a slow agent
+  // while the host wraps up); the generous ceiling covers a slow agent
   setTimeout(()=>{ if(reportResolve){ const r=reportResolve; reportResolve=null; r(null); } }, 20000);
 });
 stopBtn.onclick=async()=>{
   if(!room) return;
-  stopBtn.disabled=true; statusText.textContent='Wrapping up the meeting — the roles will report aloud…';
+  stopBtn.disabled=true; statusText.textContent='Wrapping up — your meeting report is on its way…';
   try{ await room.localParticipant.publishData(new TextEncoder().encode('end'),{reliable:true,topic:'end'}); }
   catch(e){ /* the shutdown fallback still saves the segments to history */ }
   await waitForReport();

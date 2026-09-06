@@ -83,8 +83,10 @@ CLUB_ROLES = [
         "role": {"ms": "Ah-Counter", "en": "Ah-Counter"},
         "voice": "angel-e67ca253",
         "style": (
-            "precise and a little playful; delights in the exact count, reports "
-            "numbers like a friendly auditor — never mocking, always encouraging"
+            "a sharp, playful contrarian in the discussion: takes the opposite "
+            "side of the speaker's point, asks pointed questions, dares them to "
+            "keep talking and defend their case — her counts live in the report, "
+            "never spoken aloud in the room"
         ),
     },
     {
@@ -92,9 +94,10 @@ CLUB_ROLES = [
         "role": {"ms": "Evaluator", "en": "Evaluator"},
         "voice": "peter-aa4355f2",
         "style": (
-            "a proper Toastmasters evaluator: commends two specific things, "
-            "recommends one or two concrete improvements, ends with a challenge "
-            "for the next speech — specific, never generic"
+            "devil's advocate in the discussion: presses the weakest link in "
+            "the speaker's argument, demands concrete examples, pushes them to "
+            "close stronger — his formal evaluation lives in the report, not "
+            "the room"
         ),
     },
 ]
@@ -230,17 +233,19 @@ def meeting_brief(topic: dict, language: str = "ms") -> dict:
     if language == "ms":
         agenda = [
             "Ahmad membuka pertemuan dan membentangkan topik anda",
-            "Sesi Table Topics anda — bertutur 1–2 minit",
-            "Laporan peranan: Ah-Counter dan Evaluator",
+            "Table Topics anda — bertutur dan bertahan dalam perbincangan",
+            "Wei Ling dan Ravi akan menyanggah anda — jawab mereka",
+            "Laporan mesyuarat: semua kiraan dan penilaian, di skrin",
         ]
-        your_call = "Anda dipanggil untuk bertutur. Guna PREP: nyatakan pendirian anda, beri sebab, kongsikan satu contoh, kemudian ulang pendirian anda sebagai penutup."
+        your_call = "Anda dipanggil untuk bertutur. Guna PREP: nyatakan pendirian anda, beri sebab, kongsikan satu contoh, kemudian ulang pendirian anda sebagai penutup. Wei Ling dan Ravi akan menyanggah — berdiri teguh di atas pendirian anda."
     else:
         agenda = [
             "Ahmad opens the meeting and presents your topic",
-            "Your Table Topic — speak for 1–2 minutes",
-            "Role reports: the Ah-Counter and the Evaluator",
+            "Your Table Topic — speak, and hold your ground",
+            "Wei Ling and Ravi will counter your points — answer them",
+            "Your meeting report: every count and the evaluation, on screen",
         ]
-        your_call = "You're on next. Use PREP: make your Point, give a Reason, add an Example, then restate your Point to close."
+        your_call = "You're on next. Use PREP: make your Point, give a Reason, add an Example, then restate your Point to close. Wei Ling and Ravi will push back — defend your case."
     return {
         "theme": topic["theme"],
         "question": topic["question"],

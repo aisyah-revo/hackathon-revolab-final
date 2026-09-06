@@ -151,14 +151,16 @@ class ClubAgent(Agent):
     """Runs a Toastmasters-style club meeting — The Podium — playing the
     three club roles, each in their own Revolab voice.
 
-    The meeting is an agenda, not a free-for-all: the host opens and presents
-    the Table Topic, the learner gives an impromptu speech in several passes
-    (short host bridges between passes), then the role reports run — an
-    Ah-Counter report and an Evaluator's commend–recommend–challenge, both
-    grounded in the real numbers Revolab STT measured during the speech."""
+    The meeting is a discussion, not a report reading: the host opens and
+    presents the Table Topic, the learner speaks in passes, and the two role
+    players CONTRA them mid-meeting — Wei Ling argues the other side, Ravi
+    presses the weakest link — each reaction grounded in what the speaker
+    actually said. The analysis (every count, the full evaluation) is the
+    on-screen meeting report, published the moment the discussion ends."""
 
-    # bridges after these segment counts; role reports after the third
-    BRIDGE_UNTIL = 3
+    # the discussion runs four speaking passes: bridge, Wei Ling's counter,
+    # Ravi's challenge, then the host closes and the report carries the analysis
+    BRIDGE_UNTIL = 4
 
     def __init__(self, *, topic: dict, topic_index: int, language: str):
         self.topic = topic
@@ -169,8 +171,8 @@ class ClubAgent(Agent):
         self.turn_scores: list[dict] = []
         self._spoken: list[str] = []   # every pass so far — content is judged cumulatively
         self._finale_started = False
-        # set by the entrypoint: called once the spoken role reports finish, so
-        # the on-screen meeting report lands right as the host closes the meeting
+        # set by the entrypoint: called once the host's close finishes, so
+        # the on-screen meeting report lands right as the meeting ends
         self._on_meeting_done = None
         super().__init__(instructions=meeting_instructions(topic, language) + "\n/no_think")
 
@@ -198,26 +200,6 @@ class ClubAgent(Agent):
             asyncio.create_task(room.local_participant.publish_data(payload, topic="active_role"))
         except Exception:
             pass
-
-    # ---- the measured facts the role reports quote ------------------------
-    def _facts(self) -> str:
-        n = len(self.turn_scores)
-        if not n:
-            return "The speaker did not take the floor — no speech was measured."
-        avg = lambda k: round(sum(t[k] for t in self.turn_scores) / n)  # noqa: E731
-        seconds = round(sum(t.get("duration_s", 0) for t in self.turn_scores))
-        snippets = " | ".join(f'"{t["text"][:120]}"' for t in self.turn_scores[:3])
-        return (
-            f"segments spoken: {n}; total speech time: {seconds}s "
-            f"(target window {SPEECH_WINDOW_S[0]}-{SPEECH_WINDOW_S[1]}s); "
-            f"average pace: {avg('wpm')} wpm; "
-            f"filler words total: {sum(t['filler_count'] for t in self.turn_scores)} "
-            f"(per segment: {[t['filler_count'] for t in self.turn_scores]}); "
-            f"long pauses: {sum(t['pause_count'] for t in self.turn_scores)} total, "
-            f"longest {max((t['longest_pause_s'] for t in self.turn_scores), default=0):.1f}s; "
-            f"clarity: {avg('clarity_pct')}%; content score: {avg('content_score')}/100. "
-            f"What the speaker actually said (excerpts): {snippets}"
-        )
 
     # ---- agenda ------------------------------------------------------------
     async def _play_cached_opener(self, wav_path) -> None:
@@ -306,7 +288,7 @@ class ClubAgent(Agent):
         await self._live_opener()
 
     async def on_user_turn_completed(self, turn_ctx, new_message: ChatMessage) -> None:
-        # once the role reports have begun the meeting is over — a late utterance
+        # once the discussion has closed the meeting is over — a late utterance
         # (the learner thanking the host, ambient noise) must not re-open the floor,
         # trigger a bridge, or pollute the measurements already reported
         if self._finale_started:
@@ -339,112 +321,103 @@ class ClubAgent(Agent):
         )
 
         if seg < self.BRIDGE_UNTIL:
-            # after the second pass the Ah-Counter jumps in with her live count
-            # mid-meeting — her actual job in a real club, and it means the
-            # learner hears a second voice (and sees a second face light up)
-            # before the formal reports, not only Ahmad throughout
+            # this is a discussion, not a report reading: the two role players
+            # CONTRA the speaker mid-meeting to pull more speech out of them —
+            # the counting and evaluation live in the on-screen report, later
+            lang_name = "Bahasa Malaysia" if self.language == "ms" else "English"
             if seg == 2:
+                # Wei Ling argues the other side of the speaker's point
+                excerpt = (self._spoken[-1] or "")[:250]
                 try:
-                    self._set_voice(AH_COUNTER, "mid-meeting count")
-                    lang_name = "Bahasa Malaysia" if self.language == "ms" else "English"
-                    counts = [t["filler_count"] for t in self.turn_scores]
-                    pauses = sum(t["pause_count"] for t in self.turn_scores)
+                    self._set_voice(AH_COUNTER, "counter-argument")
                     await self.session.generate_reply(
                         instructions=(
-                            f"You are {AH_COUNTER['name']}, tonight's Ah-Counter, speaking {lang_name}. "
-                            f"The speaker is mid-speech after {seg} passes. Jump in between passes like "
-                            "a real club Ah-Counter: state the exact running count from these measured "
-                            f"facts (filler words per pass so far: {counts}; long pauses: {pauses}), add one "
-                            "playful tease or one quick tip, then hand straight back to the host. Two or "
-                            "three sentences, warm and precise — never mocking. /no_think"
+                            f"You are {AH_COUNTER['name']}, speaking {lang_name}. You are not counting "
+                            "anything now — you are a discussion partner with the floor. Take the "
+                            "opposite side of the speaker's main point, reacting to what they actually "
+                            f"said: \"{excerpt}\". Make ONE concrete counter-argument or a sharp "
+                            "'what about...' question, then dare them to defend it and keep talking "
+                            "(energy like: 'saya masih tak puas hati — buat saya percaya'). Two or "
+                            "three sentences, playful but pointed — you want MORE speech from them, "
+                            "never less. Never mention counts, pace, fillers or delivery. /no_think"
                         )
                     )
                 except Exception:
-                    logger.exception("mid-meeting Ah-Counter count failed — continuing with the bridge")
-                self._set_voice(HOST, "bridging mid-speech")
-            wrap_cue = (
-                "Remind them gently that time is nearly up and invite one strong closing line."
-                if seg == self.BRIDGE_UNTIL - 1
-                else "Invite them to keep going."
-            )
+                    logger.exception("Wei Ling's counter failed — continuing with the bridge")
+                self._set_voice(HOST, "handing the floor back")
+                new_message.content = [
+                    *new_message.content,
+                    f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
+                    "ONE short sentence with a smile: acknowledge the challenge and hand the "
+                    "floor back — the speaker should answer her now. /no_think]",
+                ]
+                return
+            if seg == 3:
+                # Ravi plays devil's advocate on the weakest link so far
+                excerpt = (self._spoken[-1] or "")[:250]
+                try:
+                    self._set_voice(EVALUATOR, "devil's advocate")
+                    await self.session.generate_reply(
+                        instructions=(
+                            f"You are {EVALUATOR['name']}, speaking {lang_name}. The formal evaluation "
+                            "comes later, on screen — right now you play devil's advocate. From the "
+                            f"speaker's latest words: \"{excerpt}\", find the weakest link in their "
+                            "argument and press it: one pointed challenge, demand one concrete example, "
+                            "and push them to close stronger ('buat saya tak dapat sanggah'). Three or "
+                            "four sentences, warm but relentless — pull more and better speech out of "
+                            "them. Never evaluate delivery, never mention counts. /no_think"
+                        )
+                    )
+                except Exception:
+                    logger.exception("Ravi's challenge failed — continuing with the bridge")
+                self._set_voice(HOST, "handing the floor back")
+                new_message.content = [
+                    *new_message.content,
+                    f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
+                    "ONE short sentence: hand the floor back for the speaker's closing — this "
+                    "is their chance to answer Ravi and finish strong. /no_think]",
+                ]
+                return
+            # seg 1: the host bridges, one line, and hands the floor back
+            self._set_voice(HOST, "bridging mid-speech")
             new_message.content = [
                 *new_message.content,
                 f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
                 f"two short sentences maximum. React briefly to one specific thing the speaker "
-                f"just said, then {wrap_cue} Do not evaluate them yet — the role reports come "
-                "after they finish. /no_think]",
+                "just said, then invite them to keep going — a challenge is coming. Do not "
+                "evaluate them. /no_think]",
             ]
             return
 
-        # final segment: the host thanks the speaker, then the role reports run
-        self._set_voice(HOST, "closing the speech")
+        # final segment: the host thanks the speaker and points at the report
+        self._set_voice(HOST, "closing the discussion")
         new_message.content = [
             *new_message.content,
             f"[stage direction — do not read aloud: reply as {HOST['name']} the host: thank the "
-            "speaker warmly for their Table Topic in one or two sentences and announce that the "
-            "role reports are next. Do not give the reports yourself. /no_think]",
+            "speaker warmly for the spirited discussion in one or two sentences (no numbers, "
+            "no evaluation) and announce that their meeting report — every count and the full "
+            "evaluation — is on screen now. /no_think]",
         ]
         self._finale_started = True
         asyncio.create_task(self._finish_meeting())
 
     async def _finish_meeting(self) -> None:
-        """Natural end of the meeting: role reports, then the on-screen report."""
-        await self._run_role_reports()
+        """Natural end: wait out the host's close, then publish the report.
+        The analysis itself (counts, evaluation) lives in the on-screen report,
+        not in spoken role reports."""
+        try:
+            # let the host's closing reply finish before the report replaces
+            # the stage and the room disconnects
+            await asyncio.sleep(1.5)
+            await self.session.wait_for_idle()
+            await asyncio.sleep(0.5)
+        except Exception:
+            logger.exception("wait for close failed — publishing report anyway")
         if self._on_meeting_done:
             try:
                 await self._on_meeting_done()
             except Exception:
                 logger.exception("meeting-done callback failed")
-
-    async def _run_role_reports(self) -> None:
-        """The Toastmasters part: Ah-Counter counts, Evaluator evaluates,
-        host closes — every number quoted comes from Revolab STT's own
-        measurements, never the LLM's imagination."""
-        if self._finale_started:
-            return
-        self._finale_started = True
-        lang_name = "Bahasa Malaysia" if self.language == "ms" else "English"
-        facts = self._facts()
-
-        try:
-            self._set_voice(AH_COUNTER, "Ah-Counter report")
-            await self.session.generate_reply(
-                instructions=(
-                    f"You are {AH_COUNTER['name']}, tonight's Ah-Counter, speaking {lang_name}. "
-                    f"Deliver your report using ONLY these counted facts (never invent or round "
-                    f"differently): {facts} — format like a real Ah-Counter report: state the "
-                    "counts precisely and warmly, then give one tip (replace each 'um' with a "
-                    "silent pause — silence reads as thinking). Three or four sentences. "
-                    "/no_think"
-                )
-            )
-
-            self._set_voice(EVALUATOR, "evaluation")
-            await self.session.generate_reply(
-                instructions=(
-                    f"You are {EVALUATOR['name']}, tonight's Evaluator, speaking {lang_name}. "
-                    "Deliver a proper Toastmasters evaluation: commend two specific things the "
-                    "speaker did (quote their actual words from the excerpts), then recommend one "
-                    "or two concrete improvements (ground any numbers in these measured facts "
-                    f"only: {facts}), and end with a challenge for their next speech. Use only "
-                    "firsthand language — 'I heard you say…', 'I noticed…' — never a blanket "
-                    "judgment like 'you failed to'; every recommendation must be paired with a "
-                    "commendation first, never given alone. Four to six sentences, encouraging, "
-                    "specific — never generic praise. /no_think"
-                )
-            )
-
-            self._set_voice(HOST, "closing the meeting")
-            await self.session.generate_reply(
-                instructions=(
-                    f"You are {HOST['name']}, closing the meeting {('in Bahasa Malaysia' if self.language == 'ms' else 'in English')}. "
-                    "Thank the speaker and the role players in two or three warm sentences, "
-                    "invite the speaker back for next meeting, and sign off like an emcee. "
-                    "/no_think"
-                )
-            )
-        except Exception:
-            logger.exception("role reports failed")
 
     # ---- the meeting report ------------------------------------------------
     def meeting_report(self) -> dict:
@@ -557,8 +530,8 @@ async def entrypoint(ctx: JobContext) -> None:
             # — so it can drop the connection after the last word
             await ctx.room.local_participant.publish_data("{}", topic="meeting_closed")
 
-        # when the meeting runs its natural course (third pass done, roles
-        # reporting), the report publishes itself — no End button needed
+        # when the meeting runs its natural course (discussion done, host
+        # closed), the report publishes itself — no End button needed
         async def _close_naturally() -> None:
             await _publish_report()
             await _announce_close()
@@ -574,15 +547,9 @@ async def entrypoint(ctx: JobContext) -> None:
                 await _file_meeting_history(agent)
             except Exception:
                 logger.exception("could not persist meeting segments to history")
-            # the on-screen report lands immediately — the learner reads it
-            # while the Ah-Counter and the Evaluator deliver their spoken
-            # versions. Nothing user-visible depends on LLM latency.
+            # the report carries the analysis (every count, the evaluation) —
+            # it lands immediately; nothing user-visible depends on LLM latency
             await _publish_report()
-            if agent.turn_scores:
-                try:
-                    await agent._run_role_reports()  # no-op if already running/ran
-                except Exception:
-                    logger.exception("role reports failed")
             await _announce_close()
 
         def _on_data(packet) -> None:
