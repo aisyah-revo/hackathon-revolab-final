@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpeakUp — Bualan kumpulan · speaking room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<script src="/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
+<style>
+  .room{ display:grid; grid-template-columns:1.15fr 0.85fr; gap:22px; align-items:start; }
+  @media (max-width:900px){ .room{ grid-template-columns:1fr; } }
+  /* once the discussion ends, the report is the page — the roster steps aside
+     into the same single column instead of stranding dead space beside it */
+  .room.report-mode{ grid-template-columns:1fr; max-width:880px; margin:0 auto; }
+
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:20px; padding:34px 0 10px; }
+  .orb-wrap{ position:relative; width:200px; height:200px; }
+  /* the speaking room rests: a static berry ink ring, a face that sits still —
+     motion is reserved for live state (listening ripple, talking mouth) */
+  .orb-ring{
+    position:absolute; inset:0; border-radius:50%;
+    background:var(--berry); opacity:.72; transition:opacity .3s ease;
+  }
+  .orb-ring::after{ content:''; position:absolute; inset:6px; border-radius:50%; background:var(--paper); }
+  .orb-face{ position:absolute; inset:14px; border-radius:50%; }
+  .avatar-face{ width:100%; height:100%; }
+  .avatar-eye{ fill:var(--ink); transition:transform .1s ease; transform-origin:center; transform-box:fill-box; }
+  .avatar-eye.blink{ transform:scaleY(0.08) !important; }
+  .avatar-blush{ fill:#E8879C; opacity:0.55; }
+  .avatar-mouth{ fill:var(--ink); transition:rx .12s ease, ry .12s ease; }
+  .orb-wrap[data-state="listening"] .orb-ring{ opacity:1; }
+  .orb-wrap[data-state="listening"]::before{
+    content:''; position:absolute; inset:-16px; border-radius:50%;
+    border:2px solid rgba(63,122,86,0.5); animation:ripple 1.5s ease-out infinite;
+  }
+  @keyframes ripple{ 0%{ transform:scale(0.86); opacity:1;} 100%{ transform:scale(1.32); opacity:0;} }
+  @media (prefers-reduced-motion:reduce){ .orb-wrap[data-state="listening"]::before{ animation:none; opacity:.35; } }
+
+  .speaker-strip{ display:flex; flex-direction:column; gap:9px; }
+  .speaker{
+    display:flex; align-items:center; gap:12px; padding:12px 15px;
+    background:var(--surface); border:1px solid var(--rule); border-radius:12px;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .speaker.you{ border-color:rgba(63,122,86,0.32); background:var(--good-soft); }
+  .speaker .av{
+    width:36px; height:36px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-weight:600; font-size:0.88rem; color:var(--paper);
+    font-family:'Newsreader',Georgia,serif;
+  }
+  .speaker .nm{ font-weight:650; font-size:0.92rem; }
+  .speaker .op{ font-size:0.78rem; color:var(--text-2); margin-top:2px; }
+
+  .status-pill{
+    display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:999px;
+    background:var(--surface); border:1px solid var(--rule); font-size:0.88rem; font-weight:600; color:var(--text-2);
+  }
+  .status-pill.live{ background:var(--good-soft); border-color:rgba(63,122,86,0.3); color:var(--good); }
+  .status-pill .blip{ width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .status-pill.live .blip{ animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:1;} 50%{ opacity:0.25;} }
+  @media (prefers-reduced-motion:reduce){ .status-pill.live .blip{ animation:none; } }
+
+  .btn-icon{ display:inline-flex; width:16px; height:16px; }
+  [data-icon] svg{ width:100%; height:100%; }
+  .room-context{ color:var(--text-2); font-size:0.95rem; margin-top:6px; max-width:56ch; }
+
+  /* ---------- the speaking report ---------- */
+  /* Bahasa / Penyertaan — language quality and participation, the two halves of any discussion */
+  .pi-rows{ display:flex; flex-direction:column; gap:10px; margin-top:18px; max-width:430px; }
+  .pi-row{ display:flex; align-items:center; gap:12px; font-size:0.85rem; color:var(--text-2); }
+  .pi-row > span{ width:94px; font-weight:650; flex-shrink:0; }
+  .pi-row b{ width:32px; text-align:right; font-family:'Newsreader',Georgia,serif; font-weight:500; font-size:1.1rem; color:var(--text); }
+  .pi-track{ flex:1; height:8px; border-radius:99px; background:var(--paper-2); overflow:hidden; }
+  .pi-fill{ height:100%; border-radius:99px; background:var(--berry); }
+  .report-topic{ font-size:0.9rem; color:var(--text-2); line-height:1.55; margin-top:8px; max-width:52ch; }
+  .report-topic em{ font-style:italic; }
+  .notes-list{ display:flex; flex-direction:column; gap:10px; }
+  .notes-list p{ margin:0; font-size:0.95rem; line-height:1.6; font-weight:500; color:var(--text); }
+  .notes-list p::before{ content:'—'; color:var(--berry); font-weight:650; margin-right:9px; }
+  .turn-cell{ max-width:280px; }
+  .turn-cell .muted{ display:block; margin-top:2px; }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="brand"><span class="mark" data-icon="mic"></span> SpeakUp <small>Speaking room</small></div>
+  <div class="navlinks">
+    <a class="navlink" href="/">← Practice</a>
+    <a class="navlink" href="/bm.html">Belajar BM</a>
+    <button class="navlink active">Speaking room</button>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="spread" style="margin-bottom:20px;">
+    <div>
+      <h1 class="h-section" style="font-size:1.7rem;">Bualan Kumpulan — Group Discussion</h1>
+      <p class="room-context">Live conversation practice · you and three AI Malaysians</p>
+    </div>
+    <div class="row">
+      <div class="field"><span class="field-label">Language</span><div class="segmented" id="langPills"></div></div>
+    </div>
+  </div>
+
+  <div class="room">
+    <div class="stack">
+      <div class="card hidden" id="muetBrief">
+        <div class="section-head">
+          <span class="section-title">Topik perbincangan</span>
+          <span class="muted">Bualan kumpulan · group discussion</span>
+        </div>
+        <p class="sub" style="margin-top:0;" id="muetSituation"></p>
+        <h2 class="h-section" style="font-size:1.25rem; margin-top:10px;" id="muetQuestion"></h2>
+        <div class="stack" style="gap:8px; margin-top:16px;" id="muetOptions"></div>
+        <div class="callout" style="margin-top:16px; background:var(--good-soft); border:1px solid rgba(63,122,86,0.28); color:var(--good);" id="muetYou"></div>
+      </div>
+
+      <div class="card" id="howCard">
+        <div class="section-head"><span class="section-title">How this works</span></div>
+        <p class="sub" style="margin-top:0;">This is a continuous voice call, not push-to-talk. Start it and the discussion begins — Aiman opens, then jump in whenever you're ready. Turn-taking is detected automatically, and every turn you speak is transcribed and measured with Revolab STT. Aim to speak 4–5 times and to respond to the others by name: a discussion only counts if you take part.</p>
+        <p class="muted" style="margin-top:10px;">The discussion runs in Bahasa Malaysia by default — switch to English any time before starting. When you end the session, you get your speaking report: level estimate, every turn measured, and exactly what to work on next.</p>
+      </div>
+
+      <div class="stage" id="liveStage">
+        <div class="orb-wrap" id="orbWrap" data-state="idle">
+          <div class="orb-ring"></div>
+          <div class="orb-face">
+            <svg class="avatar-face" viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <radialGradient id="gA" cx="35%" cy="30%" r="85%"><stop offset="0%" stop-color="#F0A8BE"/><stop offset="100%" stop-color="#A8264B"/></radialGradient>
+              </defs>
+              <circle id="avatarFaceCircle" cx="100" cy="102" r="78" fill="url(#gA)"/>
+              <ellipse class="avatar-blush" cx="50" cy="120" rx="13" ry="7"/>
+              <ellipse class="avatar-blush" cx="150" cy="120" rx="13" ry="7"/>
+              <circle class="avatar-eye" id="avatarEyeL" cx="70" cy="94" r="9"/>
+              <circle class="avatar-eye" id="avatarEyeR" cx="130" cy="94" r="9"/>
+              <ellipse class="avatar-mouth" id="avatarMouth" cx="100" cy="130" rx="15" ry="4"/>
+            </svg>
+          </div>
+        </div>
+        <div class="status-pill" id="statusPill"><span class="blip"></span><span id="statusText">Ready — start to receive your topic</span></div>
+        <div class="row">
+          <button class="btn btn-primary btn-lg" id="startBtn"><span class="btn-icon" data-icon="mic"></span> Start session</button>
+          <button class="btn btn-danger btn-lg hidden" id="stopBtn">End session &amp; get report</button>
+        </div>
+      </div>
+
+      <div class="stack hidden" id="examReport"></div>
+    </div>
+
+    <div class="stack" id="rosterCol">
+      <div class="card">
+        <div class="section-head"><span class="section-title">In the room</span></div>
+        <div class="speaker-strip" id="roster"></div>
+        <p class="muted" style="margin-top:14px;">Each partner has their own Revolab voice and defends their own option — a real discussion, not a script.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="agentAudio" autoplay></audio>
+
+<script>
+const { Room, RoomEvent, Track } = LivekitClient;
+const $ = id => document.getElementById(id);
+
+let currentLanguage='en', room=null, reportResolve=null;
+const langPillsEl=$('langPills');
+const orbWrap=$('orbWrap'), statusText=$('statusText'), statusPill=$('statusPill');
+const startBtn=$('startBtn'), stopBtn=$('stopBtn'), muetBrief=$('muetBrief'), howCard=$('howCard');
+const avatarEyeL=$('avatarEyeL'), avatarEyeR=$('avatarEyeR'), avatarMouth=$('avatarMouth');
+
+const AV_COLORS=['#A8264B','#8A5A1F','#5B3A52'];
+function setActive(c,b){ [...c.children].forEach(x=>x.classList.remove('active')); b.classList.add('active'); }
+function lock(l){ [...langPillsEl.children].forEach(b=>b.disabled=l); }
+const reportShown = () => !$('examReport').classList.contains('hidden');
+
+/* avatar */
+const MOUTH={idle:{rx:15,ry:4},listening:{rx:15,ry:6},talking:{rx:15,ry:4}};
+let talkInterval=null;
+const REDUCED_MOTION=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function applyMouth(){ const s=MOUTH[orbWrap.dataset.state]||MOUTH.idle; avatarMouth.setAttribute('rx',s.rx); avatarMouth.setAttribute('ry',s.ry); }
+function setAvatar(s){ orbWrap.dataset.state=s; if(!talkInterval) applyMouth(); }
+(function blink(){ if(REDUCED_MOTION) return; const n=()=>setTimeout(()=>{ avatarEyeL.classList.add('blink'); avatarEyeR.classList.add('blink');
+  setTimeout(()=>{avatarEyeL.classList.remove('blink');avatarEyeR.classList.remove('blink');},140); n(); },2200+Math.random()*2600); n(); })();
+/* reduced motion: the mouth holds a static open shape while an agent speaks —
+   the fact that someone is talking is information, the oscillation is not */
+function startTalking(){ if(talkInterval) return;
+  if(REDUCED_MOTION){ avatarMouth.setAttribute('rx','13'); avatarMouth.setAttribute('ry','9'); talkInterval='static'; return; }
+  let o=false;
+  talkInterval=setInterval(()=>{ o=!o; avatarMouth.setAttribute('ry',o?'11':'4'); avatarMouth.setAttribute('rx',o?'13':'15'); },130); }
+function stopTalking(){ if(typeof talkInterval==='number') clearInterval(talkInterval); talkInterval=null; applyMouth(); }
+
+async function loadLanguages(){
+  const langs=await (await fetch('/api/languages')).json();
+  langPillsEl.innerHTML='';
+  // Bahasa Malaysia is the default — this is a BM-first speaking room
+  const preferred=langs.find(l=>l.code==='ms')||langs[0];
+  langs.forEach(l=>{ const b=document.createElement('button'); b.className=l.code===preferred.code?'active':''; b.textContent=l.name;
+    b.onclick=()=>{ currentLanguage=l.code; setActive(langPillsEl,b); }; langPillsEl.appendChild(b); });
+  if(langs.length) currentLanguage=preferred.code;
+}
+
+function renderRoster(muet){
+  const el=$('roster');
+  if(!muet){
+    el.innerHTML=`<p class="muted">Aiman, Wei Ling and Ravi will join when you start — each defending a different option.</p>`;
+    return;
+  }
+  el.innerHTML = muet.candidates.map((c,i)=>`
+    <div class="speaker"><div class="av" style="background:${AV_COLORS[i%3]}">${c.name[0]}</div>
+      <div><div class="nm">${c.name}</div><div class="op">Option ${c.option} — ${c.stance}</div></div></div>`).join('')
+    + `<div class="speaker you"><div class="av" style="background:#3F7A56">Y</div>
+        <div><div class="nm">You</div><div class="op">Option ${muet.your_option} — ${muet.your_stance}</div></div></div>`;
+}
+
+function renderMuetBrief(muet){
+  $('muetSituation').textContent=muet.situation;
+  $('muetQuestion').textContent=muet.question;
+  $('muetOptions').innerHTML=Object.entries(muet.options).map(([k,v])=>{
+    const who = k===muet.your_option ? 'YOU' : (muet.candidates.find(c=>c.option===k)||{}).name||'';
+    const mine = k===muet.your_option;
+    return `<div style="font-size:0.94rem;${mine?'color:var(--good);font-weight:650':'color:var(--text-2)'}">
+      <b style="color:${mine?'var(--good)':'var(--text)'}">${k}.</b> ${v}
+      <span style="opacity:.65"> — ${who}</span></div>`;
+  }).join('');
+  $('muetYou').textContent=`You defend option ${muet.your_option} — argue for: ${muet.your_stance}. Aim to speak 4–5 times, and bring the others in: participation is half your level.`;
+  muetBrief.classList.remove('hidden');
+  renderRoster(muet);
+}
+
+async function startCall(){
+  startBtn.disabled=true; statusText.textContent='Connecting…'; lock(true);
+  try{
+    const res=await fetch(`/api/livekit-token?language=${currentLanguage}&mode=discussion`,{method:'POST'});
+    if(!res.ok) throw new Error('token failed');
+    const data=await res.json();
+    if(data.topic) renderMuetBrief(data.topic);
+
+    room=new Room();
+    room.on(RoomEvent.TrackSubscribed,(track)=>{ if(track.kind===Track.Kind.Audio) track.attach($('agentAudio')); });
+    room.on(RoomEvent.ActiveSpeakersChanged,(speakers)=>{
+      const me=room.localParticipant.sid;
+      const agent=speakers.some(p=>p.sid!==me), you=speakers.some(p=>p.sid===me);
+      if(agent){ setAvatar('talking'); startTalking(); }
+      else { stopTalking(); setAvatar(you?'listening':'idle'); }
+    });
+    room.on(RoomEvent.DataReceived,(payload,participant,kind,topic)=>{
+      if(topic!=='exam_report') return;
+      try{
+        const report=JSON.parse(new TextDecoder().decode(payload));
+        renderExamReport(report);
+        if(reportResolve){ const r=reportResolve; reportResolve=null; r(report); }
+      }catch(e){ console.error('could not parse exam report', e); }
+    });
+    room.on(RoomEvent.Disconnected,()=>{
+      setAvatar('idle'); stopTalking();
+      if(reportShown()) return;   // the report replaced the stage — nothing to reset
+      statusPill.classList.remove('live'); statusText.textContent='Session ended. Start again whenever.';
+      startBtn.classList.remove('hidden'); stopBtn.classList.add('hidden'); startBtn.disabled=false; lock(false); room=null;
+    });
+
+    await room.connect(data.server_url,data.participant_token);
+    await room.localParticipant.setMicrophoneEnabled(true);
+
+    statusPill.classList.add('live');
+    statusText.textContent='Live — the discussion has started. Jump in whenever.';
+    howCard.classList.add('hidden');
+    startBtn.classList.add('hidden'); stopBtn.classList.remove('hidden');
+  }catch(e){
+    statusText.textContent='Could not connect. Check microphone permissions and try again.';
+    startBtn.disabled=false; lock(false);
+  }
+}
+startBtn.onclick=startCall;
+
+/* ending the discussion: tell the agent, it computes the report from every
+   measured turn and sends it back over the data channel; we wait, then leave. */
+const waitForReport = () => new Promise(res=>{
+  reportResolve=res;
+  setTimeout(()=>{ if(reportResolve){ const r=reportResolve; reportResolve=null; r(null); } }, 8000);
+});
+stopBtn.onclick=async()=>{
+  if(!room) return;
+  stopBtn.disabled=true; statusText.textContent='Wrapping up the discussion…';
+  try{ await room.localParticipant.publishData(new TextEncoder().encode('end'),{reliable:true,topic:'end'}); }
+  catch(e){ /* the shutdown fallback still saves the turns to history */ }
+  await waitForReport();
+  if(room){ try{ await room.disconnect(); }catch(e){} }
+  if(!reportShown()){
+    stopBtn.classList.add('hidden'); startBtn.classList.remove('hidden'); startBtn.disabled=false; lock(false);
+    statusText.textContent='Session ended. Your turns were saved to your trajectory — the report could not be generated.';
+  }
+};
+
+/* ---------- the exam report ---------- */
+const DRILLS={
+  pacing:['Drill your pacing →','practice'],
+  fillers:['Drill filler words →','practice'],
+  hesitation:['Drill your pauses →','practice'],
+  clarity:['Practise clarity →','practice'],
+  content:['Push your content — mock interview →','session'],
+};
+function weakestDim(a){
+  const dims=[
+    {k:'pacing', s:(a.wpm>=110&&a.wpm<=160)?100:60},
+    {k:'fillers', s:Math.max(0,100-a.filler_count*15)},
+    {k:'hesitation', s:Math.max(0,100-a.pause_count*30)},
+    {k:'clarity', s:a.clarity_pct},
+    {k:'content', s:a.content_score},
+  ];
+  return dims.reduce((m,d)=>d.s<m.s?d:m);
+}
+/* deterministic coach's notes — the report always tells you what to do
+   next, even if the LLM never gets asked; the numbers carry the advice */
+function examinerNotes(r){
+  const n=[], a=r.avg, T=r.turns;
+  if(T===0){
+    n.push("You didn't get a word in — that is genuinely the hardest part of any discussion. Next time, claim an entry early: a simple \"Boleh saya tambah sesuatu?\" right after the first speaker finishes.");
+  }else{
+    if(T<3) n.push(`You came in ${T===1?'once':'twice'}. A good discussion means 4–5 entries — respond to the others by name ("Setuju, Aiman, tapi…") and invite quieter speakers in; that alone lifts the Penyertaan half of your level.`);
+    if(a.wpm>160) n.push(`You averaged ${a.wpm} words a minute, above the comfortable band — slow down a touch; being easy to follow beats finishing first.`);
+    else if(a.wpm>0&&a.wpm<110) n.push(`You averaged ${a.wpm} words a minute, under the 110 floor — a little more energy and shorter sentences will pick your pace up.`);
+    if(a.filler_count>=3) n.push(`${a.filler_count} filler words per turn — replace "um" with a silent pause. Silence reads as thinking; "um" reads as lost.`);
+    if(a.pause_count>=2) n.push(`${a.pause_count} long pauses per turn — bridge them out loud ("macam mana nak cakap eh… let me think for a second") so the floor stays yours while you plan.`);
+    if(a.clarity_pct>0&&a.clarity_pct<75) n.push(`Clarity ${a.clarity_pct}% — a little slower and closer to the mic so every word lands.`);
+    if(a.content_score<65) n.push(`Content ${a.content_score}/100 — anchor each entry to the situation, signpost your points ("Pertama…"), and give one concrete example.`);
+  }
+  if(!n.length) n.push("Strong discussion — well-paced, clean and interactive. Keep exactly this rhythm.");
+  return n;
+}
+function metricCard({label,value,cls,note,bench}){
+  const b = bench ? `
+    <div class="bench">
+      <div class="bench-zone" style="left:${bench.zoneStart}%;width:${bench.zoneWidth}%"></div>
+      <div class="bench-marker" style="left:${bench.marker}%"></div>
+    </div>
+    <div class="bench-caption"><span>${bench.min}</span><span>${bench.idealLabel}</span><span>${bench.max}</span></div>` : '';
+  return `<div class="metric">
+    <div class="metric-head"><span class="metric-label">${label}</span></div>
+    <div class="metric-value ${cls||''}">${value}</div>
+    <div class="metric-note">${note||''}</div>${b}
+  </div>`;
+}
+
+function renderExamReport(r){
+  const a=r.avg, good=r.overall>=68, warn=r.overall>=44;
+  const ringColor=good?'var(--good)':warn?'var(--warn)':'var(--bad)';
+  const wpmClamped=Math.max(60,Math.min(220,a.wpm||0));
+  const w=weakestDim(a), drill=DRILLS[w.k], showDrill=w.s<85;
+
+  const rows = r.turn_detail.length
+    ? r.turn_detail.map((t,i)=>`
+        <tr><td>${i+1}</td>
+        <td class="turn-cell">${t.text||'<span class="muted">(not caught)</span>'}</td>
+        <td>${t.wpm}</td><td>${t.filler_count}</td><td>${t.pause_count}</td>
+        <td>${t.clarity_pct}%</td><td>${t.content_score}</td></tr>`).join('')
+    : `<tr><td colspan="7" class="turn-cell"><span class="muted">You didn't get a word in — that's the hardest part of any discussion, and the first thing to fix.</span></td></tr>`;
+
+  const turnWord=r.turns===1?'turn':'turns';
+  $('examReport').innerHTML=`
+    <div class="card">
+      <div class="band">
+        <div class="band-ring" style="--pct:${r.overall};--ring-color:${ringColor}">
+          <div class="band-ring-inner">
+            <div class="band-value">${r.band}</div>
+            <div class="band-cap">EST. LEVEL</div>
+          </div>
+        </div>
+        <div>
+          <h2 class="h-section">Speaking report</h2>
+          <p class="sub" style="margin-top:8px;">${r.band_label} · ${r.turns} ${turnWord} spoken in the discussion</p>
+          <p class="report-topic">Topic: <em>${r.topic.situation} ${r.topic.question}</em> — you argued ${r.topic.your_stance}.</p>
+          <div class="pi-rows">
+            <div class="pi-row"><span>Bahasa</span><div class="pi-track"><div class="pi-fill" style="width:${r.production}%"></div></div><b>${r.production}</b></div>
+            <div class="pi-row"><span>Penyertaan</span><div class="pi-track"><div class="pi-fill" style="width:${r.interaction}%"></div></div><b>${r.interaction}</b></div>
+          </div>
+          <p class="muted" style="margin-top:10px;">Language quality and participation — the two things that carry any discussion. CEFR-style estimate, not an official mark.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title">Your delivery across ${r.turns} ${turnWord}</span>
+        <span class="muted">measured by Revolab STT, per turn</span>
+      </div>
+      <div class="metric-grid">
+        ${metricCard({label:'Avg pace', value:a.wpm+' <span style="font-size:0.9rem;color:var(--text-3)">wpm</span>',
+          cls:(a.wpm>=110&&a.wpm<=160)?'good':'warn', note:(a.wpm>=110&&a.wpm<=160)?'Comfortable to follow':'Outside the ideal band',
+          bench:{zoneStart:((110-60)/160)*100, zoneWidth:((160-110)/160)*100, marker:((wpmClamped-60)/160)*100, min:'60', idealLabel:'110–160 ideal', max:'220'}})}
+        ${metricCard({label:'Fillers / turn', value:a.filler_count, cls:a.filler_count===0?'good':(a.filler_count>=3?'bad':'warn'), note:'“um”, “uh”, “like”'})}
+        ${metricCard({label:'Pauses / turn', value:a.pause_count, cls:a.pause_count===0?'good':(a.pause_count>=2?'bad':'warn'), note:'silences of 1.2s or more'})}
+        ${metricCard({label:'Clarity', value:a.clarity_pct+'%', cls:a.clarity_pct>=80?'good':(a.clarity_pct>=60?'warn':'bad'), note:'how cleanly it transcribed'})}
+        ${metricCard({label:'Content', value:a.content_score, cls:a.content_score>=80?'good':(a.content_score>=60?'warn':'bad'), note:'argument, structure, relevance'})}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title">Every turn, measured</span>
+        <span class="muted">what you said in the discussion</span>
+      </div>
+      <div class="table-scroll">
+        <table class="report-table">
+          <tr><th>#</th><th>What you said</th><th>WPM</th><th>Fillers</th><th>Pauses</th><th>Clarity</th><th>Content</th></tr>
+          ${rows}
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head"><span class="section-title">How to improve before the next one</span></div>
+      <div class="notes-list">${examinerNotes(r).map(x=>`<p>${x}</p>`).join('')}</div>
+      <div class="row" style="margin-top:18px;">
+        <a class="btn btn-primary" href="/live.html"><span class="btn-icon" data-icon="refresh"></span> Try another topic</a>
+        ${showDrill?`<a class="btn" href="/?mode=${drill[1]}">${drill[0]}</a>`:''}
+        <a class="btn btn-ghost" href="/">← Home</a>
+      </div>
+      <p class="muted" style="margin-top:14px;">Every turn from this discussion has been added to your trajectory on the home page.</p>
+    </div>`;
+
+  $('examReport').classList.remove('hidden');
+  $('liveStage').classList.add('hidden');
+  $('rosterCol').classList.add('hidden');
+  document.querySelector('.room').classList.add('report-mode');
+  hydrateIcons();
+  window.scrollTo(0,0);
+}
+
+renderRoster(null);
+hydrateIcons();
+loadLanguages();
+</script>
+</body>
+</html>

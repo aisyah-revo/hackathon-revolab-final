@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* SpeakUp deck — same warm-editorial notebook world as the product:
+     cream stock, deep plum ink, one committed berry accent, Newsreader display. */
+  @page { size: 1280px 720px; margin: 0; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{ font-family:'Inter', 'Helvetica Neue', Arial, sans-serif; color:#33202F; }
+
+  .slide{
+    width:1280px; height:720px; page-break-after:always;
+    position:relative; overflow:hidden;
+    background:
+      radial-gradient(1000px 600px at 10% -10%, rgba(234,191,200,0.42), transparent 60%),
+      radial-gradient(900px 500px at 105% 15%, rgba(192,138,52,0.10), transparent 55%),
+      radial-gradient(800px 500px at 50% 115%, rgba(168,38,75,0.06), transparent 60%),
+      #FBF3EC;
+    padding:64px 80px;
+    display:flex; flex-direction:column;
+  }
+  .slide:last-child{ page-break-after:auto; }
+
+  h1,h2{ font-family:'Newsreader', Georgia, serif; font-weight:500; letter-spacing:-0.01em; }
+  .kicker{ color:#7D5C68; font-weight:700; font-size:15px; text-transform:uppercase; letter-spacing:.14em; margin-bottom:14px; }
+  h1{ font-size:54px; margin:0 0 18px; line-height:1.12; }
+  h2{ font-size:36px; margin:0 0 16px; }
+  .sub{ font-size:21px; color:#6B5361; font-weight:500; max-width:960px; line-height:1.5; margin:0; }
+  .sub b{ color:#33202F; }
+  .sub i{ font-family:'Newsreader', Georgia, serif; font-style:italic; color:#7E1638; font-weight:500; }
+
+  .card{
+    background:#FFFFFF; border:1px solid rgba(51,32,47,0.13); border-radius:16px;
+    padding:26px; display:flex; flex-direction:column; gap:9px;
+    box-shadow:0 1px 2px rgba(51,32,47,0.04);
+  }
+  .card .label{ color:#7D5C68; font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:.09em; }
+  .card p{ font-size:18px; color:#4A3542; line-height:1.5; margin:0; }
+  .card h3{ font-family:'Newsreader', Georgia, serif; font-weight:500; font-size:25px; margin:0; color:#33202F; }
+
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-top:22px; flex:1; min-height:0; }
+  .cols3{ display:grid; grid-template-columns:repeat(3,1fr); gap:26px; margin-top:22px; flex:1; min-height:0; }
+
+  .list{ display:flex; flex-direction:column; gap:15px; }
+  .list .item{ display:flex; gap:15px; align-items:flex-start; }
+  .list .num{
+    flex-shrink:0; width:34px; height:34px; border-radius:50%; background:rgba(168,38,75,0.09);
+    border:1px solid rgba(168,38,75,0.28); display:flex; align-items:center; justify-content:center;
+    font-family:'Newsreader', Georgia, serif; font-weight:500; font-size:17px; color:#7E1638;
+  }
+  .list .txt{ font-size:18.5px; color:#4A3542; line-height:1.48; padding-top:4px; }
+  .list .txt b{ color:#33202F; }
+
+  .pillbar{ display:flex; gap:12px; flex-wrap:wrap; margin-top:18px; }
+  .tag{ background:#F6E9DE; border:1px solid rgba(51,32,47,0.16); border-radius:999px; padding:8px 17px; font-size:15px; font-weight:600; color:#4A3542; }
+  .tag b{ color:#7E1638; }
+
+  .flow{ display:flex; align-items:center; gap:12px; margin-top:8px; flex-wrap:nowrap; }
+  .flow .box{
+    background:#FFFFFF; border:1px solid rgba(51,32,47,0.16); border-radius:13px;
+    padding:15px 14px; font-size:16.5px; font-weight:600; flex:1; text-align:center; color:#33202F;
+  }
+  .flow .box.revolab{ border-color:rgba(168,38,75,0.45); background:rgba(168,38,75,0.07); color:#7E1638; }
+  .flow .box small{ display:block; font-size:13px; font-weight:600; color:#7D5C68; margin-top:4px; line-height:1.35; }
+  .flow .arrow{ font-size:22px; color:rgba(51,32,47,0.35); flex-shrink:0; }
+
+  .footer-row{ position:absolute; bottom:32px; left:80px; right:80px; display:flex; justify-content:space-between; color:#7D5C68; font-size:13.5px; font-weight:600; }
+
+  .center{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; flex:1; }
+  .brand-dot{ width:12px; height:12px; border-radius:50%; background:#A8264B; display:inline-block; margin-right:10px; vertical-align:1px; }
+
+  table.compare{ width:100%; border-collapse:collapse; margin-top:20px; font-size:17px; background:#FFFFFF; border:1px solid rgba(51,32,47,0.13); border-radius:16px; overflow:hidden; }
+  table.compare th{ text-align:left; color:#7D5C68; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; padding:12px 16px; border-bottom:1px solid rgba(51,32,47,0.18); }
+  table.compare td{ padding:12px 16px; border-bottom:1px solid rgba(51,32,47,0.10); color:#4A3542; vertical-align:top; line-height:1.4; }
+  table.compare td:first-child{ color:#33202F; font-weight:600; width:230px; }
+  table.compare tr:last-child td{ border-bottom:none; }
+  table.compare td.us{ color:#7E1638; font-weight:700; }
+
+  /* screenshot frames */
+  .shot{ background:#FFFFFF; border:1px solid rgba(51,32,47,0.18); border-radius:14px; padding:11px;
+         box-shadow:0 2px 12px rgba(51,32,47,0.07); }
+  .shot img{ width:100%; display:block; border-radius:8px; border:1px solid rgba(51,32,47,0.10); }
+  .shot .cap{ font-size:13px; color:#7D5C68; font-weight:600; padding-top:9px; text-align:center; line-height:1.35; }
+
+  .check{ display:flex; align-items:flex-start; gap:11px; font-size:17.5px; color:#4A3542; line-height:1.45; }
+  .check .tick{ flex-shrink:0; width:22px; height:22px; border-radius:50%; background:rgba(63,122,86,0.12);
+                border:1px solid rgba(63,122,86,0.35); color:#3F7A56; font-weight:800; font-size:13px;
+                display:flex; align-items:center; justify-content:center; margin-top:2px; }
+  .check b{ color:#33202F; }
+  .next .arrow2{ color:#7E1638; font-weight:800; margin-right:8px; }
+
+  .split{ display:grid; grid-template-columns:1fr 560px; gap:34px; margin-top:18px; flex:1; min-height:0; align-items:start; }
+  .split.rev{ grid-template-columns:430px 1fr; }
+</style>
+</head>
+<body>
+
+<!-- 1. TITLE -->
+<div class="slide">
+  <div class="center" style="align-items:flex-start; text-align:left;">
+    <div class="kicker"><span class="brand-dot"></span>REVOLITES HACKATHON 2026</div>
+    <h1 style="font-size:84px; margin-bottom:22px;">SpeakUp</h1>
+    <div class="sub" style="font-size:25px; max-width:1040px;">Malaysia runs on two languages — and in both, <b>speaking is the one skill nobody can rehearse alone</b>. SpeakUp is a Toastmasters-style speaking club you can open at 2am, in <b>BM and English</b>: learn the words, then defend a live topic against <b>three AI Malaysians</b>. Every turn is measured. <i>Revolab STT does the listening; Revolab TTS does the talking.</i></div>
+    <div class="pillbar" style="margin-top:30px;">
+      <span class="tag">A speaking club, on demand · BM &amp; English</span>
+      <span class="tag">Live group discussion · not push-to-talk</span>
+      <span class="tag">Per-turn metrics &amp; CEFR-style report</span>
+      <span class="tag"><b>Revolab STT + TTS in every turn</b></span>
+    </div>
+  </div>
+  <div class="footer-row">
+    <span>Aisyah Razak · Team SpeakUp · solo entry</span>
+    <span>aisyah.razak@revolab.ai</span>
+  </div>
+</div>
+
+<!-- 2. PROBLEM -->
+<div class="slide">
+  <div class="kicker">01 · The problem</div>
+  <h2 style="font-size:54px; line-height:1.12; margin:0 0 18px;">Everyone is graded on BM speaking. No one can rehearse it.</h2>
+  <div class="sub">From Year 1 to SPM, Bahasa Malaysia is scored largely on paper. The speaking — SPM oral work, MUET's speaking paper before university, <b>government-job interviews conducted in BM</b> — happens in live discussion. And a live discussion is the one thing you cannot practise alone.</div>
+  <div class="cols3">
+    <div class="card">
+      <div class="label">Apps stop at words</div>
+      <h3>Vocabulary, not voice</h3>
+      <p>Language apps grade your taps. Not one puts you in a conversation where you must defend a position in BM — out loud, in real time, with people pushing back.</p>
+    </div>
+    <div class="card">
+      <div class="label">Practice needs people</div>
+      <h3>Partners don't scale</h3>
+      <p>A discussion needs partners with their own stances and someone keeping score. A teacher can't give every student a scored discussion, every week.</p>
+    </div>
+    <div class="card">
+      <div class="label">The proof people pay</div>
+      <h3>Clubs — but not for everyone</h3>
+      <p>280,000+ people worldwide pay club dues to practise speaking. In Malaysia those clubs are <b>English-only</b>, scheduled on weeknight evenings. For BM — the language everyone is examined in — nothing exists.</p>
+    </div>
+  </div>
+  <div class="pillbar">
+    <span class="tag">SPM · oral assessment in the BM grade</span>
+    <span class="tag">MUET · speaking paper, university entry</span>
+    <span class="tag">Civil service · interviews in BM</span>
+  </div>
+  <div class="footer-row"><span>Aisyah Razak · Team SpeakUp</span><span>SpeakUp · Revolites 2026</span></div>
+</div>
+
+<!-- 3. PRODUCT: THE ROOM -->
+<div class="slide">
+  <div class="kicker">02 · The product — the discussion room</div>
+  <h2 style="margin-bottom:6px;">Three AI Malaysians, one live topic — and you have to argue.</h2>
+  <div class="split">
+    <div class="list" style="margin-top:10px;">
+      <div class="item"><div class="num">1</div><div class="txt"><b>A real exam-style topic.</b> A situation, a question, four options. You're assigned one to defend — the brief tells you exactly what's at stake.</div></div>
+      <div class="item"><div class="num">2</div><div class="txt"><b>Aiman, Wei Ling and Ravi defend theirs.</b> Each has a distinct Revolab voice, personality and opinion. They agree, interrupt and push back — a discussion, not a script.</div></div>
+      <div class="item"><div class="num">3</div><div class="txt"><b>It's a continuous voice call.</b> Turn-taking is detected live — you jump in whenever you're ready, like a real discussion. No push-to-talk.</div></div>
+      <div class="item"><div class="num">4</div><div class="txt"><b>Bilingual by design.</b> BM by default, English at the flip of a pill — same rooms, same voices, same metrics.</div></div>
+    </div>
+    <div class="shot">
+      <img src="assets/crop-topic.png" alt="Topic brief card">
+      <div class="cap">The topic brief — live.html · situation, question, four options; you're assigned one to defend</div>
+    </div>
+  </div>
+  <div class="footer-row"><span>Aisyah Razak · Team SpeakUp</span><span>SpeakUp · Revolites 2026</span></div>
+</div>
+
+<!-- 4. THE REPORT -->
+<div class="slide">
+  <div class="kicker">03 · The debrief</div>
+  <h2 style="margin-bottom:6px;">It ends with a report, not a vibe.</h2>
+  <div class="split" style="grid-template-columns:1fr 400px;">
+    <div class="list" style="margin-top:8px;">
+      <div class="item"><div class="num">1</div><div class="txt"><b>A CEFR-style level estimate</b> — with the two halves of any discussion split out: <b>Bahasa</b> (language quality) vs <b>Penyertaan</b> (participation).</div></div>
+      <div class="item"><div class="num">2</div><div class="txt"><b>Every turn you spoke, measured</b> — pace, fillers, pauses, clarity, content — quoted back to you from the transcript, turn by turn.</div></div>
+      <div class="item"><div class="num">3</div><div class="txt"><b>Coach's notes name the next drill</b> and link straight to it — "you came in twice; aim for four entries." The loop closes itself.</div></div>
+      <div class="item"><div class="num">4</div><div class="txt"><b>Delivered the moment you hang up.</b> The agent computes it from the session's turns and sends it over the data channel.</div></div>
+    </div>
+    <div class="shot">
+      <img src="assets/report-duo.png" alt="Level estimate above the per-turn table">
+      <div class="cap">One real session: level split above, every turn below</div>
+    </div>
+  </div>
+  <div class="footer-row"><span>Aisyah Razak · Team SpeakUp</span><span>SpeakUp · Revolites 2026</span></div>
+</div>
+
+<!-- 5. MEASUREMENT -->
+<div class="slide">
+  <div class="kicker">04 · The measurement layer</div>
+  <h2 style="margin-bottom:6px;">Measured, not guessed.</h2>
+  <div class="split rev" style="grid-template-columns:320px 1fr;">
+    <div class="shot">
+      <img src="assets/analysis-hero.png" alt="Delivery metrics, speech timeline, feedback and transcript">
+      <div class="cap">One real answer through the real pipeline — Revolab TTS spoke it, Revolab STT heard it back (137 wpm, 0 fillers)</div>
+    </div>
+    <div class="list" style="margin-top:8px;">
+      <div class="item"><div class="num">→</div><div class="txt"><b>Pace</b> against the 110–160 wpm band that's comfortable to follow.</div></div>
+      <div class="item"><div class="num">→</div><div class="txt"><b>Fillers</b> — "um", "uh", "like" — counted per turn and highlighted in your transcript.</div></div>
+      <div class="item"><div class="num">→</div><div class="txt"><b>Hesitation</b> found in Revolab STT's diarization segments: gaps of 1.2s or more. The timeline shows exactly where you spoke and where you went silent.</div></div>
+      <div class="item"><div class="num">→</div><div class="txt"><b>Clarity &amp; content</b> — transcription confidence; structure, specificity, relevance.</div></div>
+      <div class="item"><div class="num">→</div><div class="txt"><b>Deterministic</b> — same audio, same score. The numbers are computed, not sampled.</div></div>
+    </div>
+  </div>
+  <div class="footer-row"><span>Aisyah Razak · Team SpeakUp</span><span>SpeakUp · Revolites 2026</span></div>
+</div>
+
+<!-- 6. THE LOOP -->
+<div class="slide">
+  <div class="kicker">05 · The loop</div>
+  <h2>Learn the words. Then spend them.</h2>
+  <div class="sub" style="margin-bottom:6px;">Speaking improves on a loop, not on a lesson. SpeakUp runs the whole thing — the missing piece was always the middle.</div>
+  <div class="flow" style="margin-top:26px;">
+    <div class="box">Belajar<small>BM lessons — the words</small></div><div class="arrow">→</div>
+    <div class="box">Latihan<small>solo answer, instant metrics</small></div><div class="arrow">→</div>
+    <div class="box">Bualan<small>live discussion, 3 partners</small></div><div class="arrow">→</div>
+    <div class="box">Laporan<small>speaking report</small></div><div class="arrow">→</div>
+    <div class="box">Ulang<small>trajectory picks the drill</small></div>
+  </div>
+  <div class="cols3">
+    <div class="card">
+      <div class="label">Belajar</div>
+      <p>Lessons teach the words and phrases the topics draw on — health, community, school life. Learn <i>bersenam</i> before you're asked to defend a sports programme.</p>
+    </div>
+    <div class="card">
+      <div class="label">Latihan → Bualan</div>
+      <p>Drill a short answer alone and watch the numbers, then walk into the discussion and use those words under pressure — the moment vocab becomes speech.</p>
+    </div>
+    <div class="card">
+      <div class="label">Laporan → Ulang</div>
+      <p>The report names your weakest dimension and links straight to its drill. Every scored turn feeds the trajectory on home, so progress is visible, not felt.</p>
+    </div>
+  </div>
+  <div class="footer-row"><span>Aisyah Razak · Team SpeakUp</span><span>SpeakUp · Revolites 2026</span></div>
+</div>
+
+<!-- 7. ARCHITECTURE -->
+<div class="slide">
+  <div class="kicker">06 · How it works</div>
+  <h2>One voice loop — Revolab at both ends.</h2>
+  <div class="sub" style="margin-bottom:4px;">A LiveKit worker runs the room. Every utterance is heard by Revolab STT; every reply is spoken by Revolab TTS.</div>
+  <div class="flow" style="margin-top:20px;">
+    <div class="box">Browser<small>LiveKit SDK · mic in, audio out</small></div><div class="arrow">→</div>
+    <div class="box">VAD<small>Silero segments each utterance</small></div><div class="arrow">→</div>
+    <div class="box revolab">Revolab STT<small>aisyah-1.0-pro · per utterance</small></div><div class="arrow">→</div>
+    <div class="box">Discussion brain<small>local vLLM · picks who speaks next</small></div><div class="arrow">→</div>
+    <div class="box revolab">Revolab TTS<small>nada-1.0-pro · a voice per speaker</small></div>
+  </div>
+  <div class="grid2" style="margin-top:20px;">
+    <div class="card">
+      <div class="label">Around the loop</div>
+      <p><b>FastAPI</b> mints LiveKit tokens and serves topics, lessons and history. <b>SQLite</b> stores every scored turn → the trajectory. The browser gets the topic brief before connect and the <b>speaking report over the data channel</b> when you end.</p>
+    </div>
+    <div class="card">
+      <div class="label">Two deliberate choices</div>
+      <p><b>No RevoCall anywhere</b> — STT + TTS are the only speech services. And the brain is <b>fail-soft</b>: if the local LLM is down, partners still argue from their stance scripts — the STT/TTS loop stays real.</p>
+    </div>
+  </div>
+  <div class="footer-row"><span>Aisyah Razak · Team SpeakUp</span><span>SpeakUp · Revolites 2026</span></div>
+</div>
+
+<!-- 8. BUILT ON REVOLAB -->
+<div class="slide">
+  <div class="kicker">07 · Built on Revolab</div>
+  <h2>STT is the referee. TTS is the room.</h2>
+  <div class="grid2">
+    <div class="card">
+      <div class="label">Speech-to-text · aisyah-1.0-pro</div>
+      <h3>Everything measured starts here</h3>
+      <p><b>Diarization segments</b> with start/end timestamps → pauses ≥1.2s and the speech timeline.<br>
+      <b>Confidence</b> → the clarity score.<br>
+      <b>Language detection</b> → BM or English, per turn.</p>
+      <p style="color:#7D5C68; font-size:15.5px;">Called on every learner turn — in the room and in solo practice.</p>
+    </div>
+    <div class="card">
+      <div class="label">Text-to-speech · nada-1.0-pro</div>
+      <h3>Every voice in the room</h3>
+      <p><b>A distinct voice per speaker</b> — Aiman, Wei Ling, Ravi, coach. You always know who's talking.<br>
+      <b>BM and English</b> from the same voice.<br>
+      <b>stream=True</b> → first audio in <b>~0.49s</b> vs ~1.24s buffered (measured on this build).</p>
+      <p style="color:#7D5C68; font-size:15.5px;">Streaming keeps the discussion feeling live, not dubbed.</p>
+    </div>
+  </div>
+  <div class="tag" style="margin-top:20px; font-size:16px; align-self:flex-start;">Neither API is a garnish: remove STT and nothing can be scored; remove TTS and there is no discussion.</div>
+  <div class="footer-row"><span>Aisyah Razak · Team SpeakUp</span><span>SpeakUp · Revolites 2026</span></div>
+</div>
+
+<!-- 9. BUSINESS IMPACT -->
+<div class="slide">
+  <div class="kicker">08 · Business impact</div>
+  <h2>The Toastmasters gap — closed, in both of Malaysia's languages.</h2>
+  <div class="sub">Toastmasters proved the world pays dues to practise speaking: 280k+ members, clubs in 140+ countries. In Malaysia those clubs are English-only and scheduled. Speaking BM is graded at school, tested again for university (MUET), and it's the interview language for government service. <b>The club that serves all of that has never existed — SpeakUp is it.</b></div>
+  <table class="compare">
+    <tr><th></th><th>Vocabulary apps</th><th>English speaking clubs</th><th>SpeakUp</th></tr>
+    <tr><td>Live discussion practice</td><td>None — graded taps</td><td>Yes — scheduled, in person</td><td class="us">Yes — on demand, 24/7</td></tr>
+    <tr><td>In Bahasa Malaysia</td><td>Reading &amp; writing only</td><td>English only</td><td class="us">✓ BM &amp; English, equally</td></tr>
+    <tr><td>Feedback on every turn</td><td>Right / wrong</td><td>Human, once a week</td><td class="us">Automatic, per turn</td></tr>
+    <tr><td>Cost to the learner</td><td>Free-ish</td><td>Dues + travel + evenings</td><td class="us">A subscription, unlimited</td></tr>
+  </table>
+  <div class="pillbar">
+    <span class="tag"><b>B2C</b> · RM19/mo</span>
+    <span class="tag"><b>Schools &amp; tuition</b> · per-seat, KSSM-aligned</span>
+    <span class="tag"><b>Corporate</b> · BM communication training</span>
+  </div>
+  <div class="footer-row"><span>Aisyah Razak · Team SpeakUp</span><span>SpeakUp · Revolites 2026</span></div>
+</div>
+
+<!-- 10. STATUS + NEXT -->
+<div class="slide">
+  <div class="kicker">09 · Status</div>
+  <h2>Real today. And it says so honestly.</h2>
+  <div class="grid2">
+    <div class="card">
+      <div class="label">Verified end to end — today</div>
+      <div class="list" style="gap:11px; margin-top:6px;">
+        <div class="check"><div class="tick">✓</div><div><b>Live BM group discussion</b> with three voiced partners — real turn-taking over LiveKit, Revolab STT + TTS every turn</div></div>
+        <div class="check"><div class="tick">✓</div><div><b>Per-turn metrics &amp; speaking report</b> — pace, fillers, pauses, clarity, content, CEFR-style level</div></div>
+        <div class="check"><div class="tick">✓</div><div><b>Belajar BM lessons</b>, solo practice, and the trajectory on home</div></div>
+        <div class="check"><div class="tick">✓</div><div><b>Streaming TTS</b> — ~0.49s to first audio, measured on this build</div></div>
+        <div class="check"><div class="tick">✓</div><div><b>One repo, two processes</b> — uvicorn app.main:app + the agent worker</div></div>
+      </div>
+    </div>
+    <div class="card next">
+      <div class="label">Next 90 days</div>
+      <div class="list" style="gap:11px; margin-top:6px;">
+        <div class="check"><span class="arrow2">→</span><div><b>Classroom mode</b> — teacher picks the topic, every student gets a report</div></div>
+        <div class="check"><span class="arrow2">→</span><div><b>More rooms</b> — debate, interview, presentation Q&amp;A on the same engine</div></div>
+        <div class="check"><span class="arrow2">→</span><div><b>Deepen the English track</b> — the engine is already bilingual; content is the work</div></div>
+        <div class="check"><span class="arrow2">→</span><div><b>School pilots</b> — KSSM-aligned lesson packs for BM teachers</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-row">
+    <span>Run it · uvicorn app.main:app --port 8123 · python -m app.live_agent dev</span>
+    <span>aisyah.razak@revolab.ai · Team SpeakUp</span>
+  </div>
+</div>
+
+</body>
+</html>

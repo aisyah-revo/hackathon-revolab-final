@@ -1,0 +1,180 @@
+{
+ "transcript": "Pada pendapat saya, program sukan untuk seluruh komuniti paling berkesan kerana semua orang boleh menyertai sama ada tua atau muda dan kosnya rendah. Sebagai contoh, setiap hujung minggu ahli keluarga boleh bersenam bersama di taman berhampiran rumah.",
+ "tokens": [
+  {
+   "word": "pada",
+   "status": "normal"
+  },
+  {
+   "word": "pendapat",
+   "status": "normal"
+  },
+  {
+   "word": "saya",
+   "status": "normal"
+  },
+  {
+   "word": "program",
+   "status": "normal"
+  },
+  {
+   "word": "sukan",
+   "status": "normal"
+  },
+  {
+   "word": "untuk",
+   "status": "normal"
+  },
+  {
+   "word": "seluruh",
+   "status": "normal"
+  },
+  {
+   "word": "komuniti",
+   "status": "normal"
+  },
+  {
+   "word": "paling",
+   "status": "normal"
+  },
+  {
+   "word": "berkesan",
+   "status": "normal"
+  },
+  {
+   "word": "kerana",
+   "status": "normal"
+  },
+  {
+   "word": "semua",
+   "status": "normal"
+  },
+  {
+   "word": "orang",
+   "status": "normal"
+  },
+  {
+   "word": "boleh",
+   "status": "normal"
+  },
+  {
+   "word": "menyertai",
+   "status": "normal"
+  },
+  {
+   "word": "sama",
+   "status": "normal"
+  },
+  {
+   "word": "ada",
+   "status": "normal"
+  },
+  {
+   "word": "tua",
+   "status": "normal"
+  },
+  {
+   "word": "atau",
+   "status": "normal"
+  },
+  {
+   "word": "muda",
+   "status": "normal"
+  },
+  {
+   "word": "dan",
+   "status": "normal"
+  },
+  {
+   "word": "kosnya",
+   "status": "normal"
+  },
+  {
+   "word": "rendah",
+   "status": "normal"
+  },
+  {
+   "word": "sebagai",
+   "status": "normal"
+  },
+  {
+   "word": "contoh",
+   "status": "normal"
+  },
+  {
+   "word": "setiap",
+   "status": "normal"
+  },
+  {
+   "word": "hujung",
+   "status": "normal"
+  },
+  {
+   "word": "minggu",
+   "status": "normal"
+  },
+  {
+   "word": "ahli",
+   "status": "normal"
+  },
+  {
+   "word": "keluarga",
+   "status": "normal"
+  },
+  {
+   "word": "boleh",
+   "status": "normal"
+  },
+  {
+   "word": "bersenam",
+   "status": "normal"
+  },
+  {
+   "word": "bersama",
+   "status": "normal"
+  },
+  {
+   "word": "di",
+   "status": "normal"
+  },
+  {
+   "word": "taman",
+   "status": "normal"
+  },
+  {
+   "word": "berhampiran",
+   "status": "normal"
+  },
+  {
+   "word": "rumah",
+   "status": "normal"
+  }
+ ],
+ "wpm": 138,
+ "pace_label": "good",
+ "filler_count": 0,
+ "clarity_pct": 100,
+ "duration_s": 16.0,
+ "pause_count": 0,
+ "longest_pause_s": 0.3,
+ "segments": [
+  {
+   "start": 0.03,
+   "end": 9.38,
+   "text": "Pada pendapat saya, program sukan untuk seluruh komuniti paling berkesan kerana semua orang boleh menyertai sama ada tua atau muda dan kosnya rendah."
+  },
+  {
+   "start": 9.72,
+   "end": 15.83,
+   "text": "Sebagai contoh, setiap hujung minggu ahli keluarga boleh bersenam bersama di taman berhampiran rumah."
+  }
+ ],
+ "content_score": 70,
+ "content_structure": "medium",
+ "content_specificity": "medium",
+ "content_relevance": "medium",
+ "content_tip": "Content scoring is unavailable right now — delivery feedback above still applies.",
+ "feedback_text": "Great pacing, right around 138 words a minute. Zero filler words, that was really clean. On content: Content scoring is unavailable right now — delivery feedback above still applies.",
+ "detected_language": "ms",
+ "switched_correctly": null
+}

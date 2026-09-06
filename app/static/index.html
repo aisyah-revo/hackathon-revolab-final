@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpeakUp — speak better Bahasa Malaysia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<script src="/icons.js"></script>
+<script src="/bm-content.js"></script>
+<style>
+  /* practice-stage specifics */
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:22px; padding:26px 0 10px; }
+  .question-card{
+    width:100%; background:var(--surface); border:1px solid var(--line);
+    border-radius:var(--radius-lg); padding:30px 32px; text-align:left;
+  }
+  .question-text{ font-family:'Newsreader',Georgia,serif; font-style:italic; font-size:clamp(1.4rem,2.8vw,1.95rem); font-weight:400; line-height:1.35; margin-top:10px; color:var(--ink); }
+
+  .orb-wrap{ position:relative; width:184px; height:184px; }
+  /* a static berry ink ring — the world's material, not a spinner. It only
+     responds when state changes: recording deepens the ink. */
+  .orb-ring{
+    position:absolute; inset:0; border-radius:50%;
+    background:var(--berry); opacity:.72; transition:opacity .3s ease;
+  }
+  .orb-ring::after{ content:''; position:absolute; inset:6px; border-radius:50%; background:var(--paper); }
+  .mic-btn{
+    position:absolute; inset:13px; border-radius:50%; background:transparent; border:none; padding:0;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    box-shadow:0 18px 40px rgba(168,38,75,0.24);
+  }
+  .mic-btn:hover{ transform:scale(1.03); }
+  .mic-btn:disabled{ opacity:0.5; cursor:not-allowed; }
+  .orb-wrap.recording .orb-ring{ opacity:1; }
+  .orb-wrap.recording::before{
+    content:''; position:absolute; inset:-16px; border-radius:50%;
+    border:2px solid rgba(168,38,75,0.5); animation:ripple 1.4s ease-out infinite;
+  }
+  @keyframes ripple{ 0%{ transform:scale(0.86); opacity:1; } 100%{ transform:scale(1.34); opacity:0; } }
+  @media (prefers-reduced-motion:reduce){ .orb-wrap.recording::before{ animation:none; opacity:.35; } }
+  .avatar-face{ width:100%; height:100%; }
+  .avatar-eye{ fill:var(--ink); transition:transform .1s ease; transform-origin:center; transform-box:fill-box; }
+  .avatar-eye.blink{ transform:scaleY(0.08) !important; }
+  .avatar-eye-happy{ fill:none; stroke:var(--ink); stroke-width:6; stroke-linecap:round; opacity:0; transition:opacity .15s ease; }
+  .avatar-brow{ fill:none; stroke:var(--ink); stroke-width:5; stroke-linecap:round; opacity:0; transition:opacity .15s ease; }
+  .avatar-blush{ fill:#E8879C; opacity:0.55; }
+  .avatar-mouth{ fill:var(--ink); transition:rx .12s ease, ry .12s ease; }
+  .mic-badge{
+    position:absolute; right:0; bottom:8px; width:32px; height:32px; border-radius:50%;
+    background:var(--ink-soft); color:var(--paper); display:flex; align-items:center; justify-content:center;
+    border:2px solid var(--paper); box-shadow:0 6px 14px rgba(51,32,47,0.28);
+  }
+  .mic-badge svg{ width:15px; height:15px; }
+  .orb-wrap[data-state="happy"] .avatar-eye{ opacity:0; }
+  .orb-wrap[data-state="happy"] .avatar-eye-happy{ opacity:1; }
+  .orb-wrap[data-state="happy"] .mic-badge{ background:var(--good); }
+  .orb-wrap[data-state="concerned"] .avatar-brow{ opacity:1; }
+  .orb-wrap[data-state="listening"] .mic-badge{ background:var(--berry); }
+  .orb-wrap[data-state="listening"] .avatar-eye{ transform:scale(1.12); }
+  .orb-wrap[data-state="thinking"] .avatar-eye{ transform:scaleY(0.55); }
+
+  .progress-dots{ display:flex; align-items:center; gap:7px; }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--rule-2); }
+  .dot.done{ background:var(--good); } .dot.current{ background:var(--berry); transform:scale(1.3); }
+
+  .report-table{ width:100%; border-collapse:collapse; font-size:0.88rem; }
+  .report-table th{ text-align:left; color:var(--text-3); font-size:0.72rem; text-transform:uppercase; letter-spacing:.08em; padding:8px 10px; border-bottom:1px solid var(--rule); }
+  .report-table td{ padding:12px 10px; border-bottom:1px solid var(--rule); color:var(--text); }
+  .report-table tr:last-child td{ border-bottom:none; }
+  .qcell{ max-width:300px; color:var(--text-2); }
+  .table-scroll{ overflow-x:auto; }
+
+  .lang-badge{ display:inline-flex; align-items:center; gap:3px; font-size:0.8em; }
+  .lang-badge svg{ width:12px; height:12px; }
+  .lang-badge.ok{ color:var(--good); } .lang-badge.miss{ color:var(--bad); }
+  .btn-icon{ display:inline-flex; width:16px; height:16px; }
+  [data-icon] svg, .btn-icon svg{ width:100%; height:100%; }
+  .chips .chip svg{ width:11px; height:11px; vertical-align:-1px; margin-right:5px; }
+
+  /* progress across sessions — the level trajectory */
+  .progress-flex{ display:flex; gap:30px; align-items:center; flex-wrap:wrap; }
+  #trajectory{ flex:1 1 240px; height:88px; width:100%; }
+  .progress-stats{ display:flex; align-items:center; gap:26px; }
+  .band-now #bandNow{ display:block; font-family:'Newsreader',Georgia,serif; font-weight:500; font-size:2.3rem; line-height:1; color:var(--berry-2); }
+  .band-now small{ display:block; font-size:0.72rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--text-3); margin-top:6px; }
+  .progress-nums{ display:flex; gap:24px; }
+  .pnum b{ display:block; font-family:'Newsreader',Georgia,serif; font-weight:500; font-size:1.65rem; line-height:1; }
+  .pnum span{ display:block; font-size:0.76rem; color:var(--text-3); margin-top:4px; }
+
+  /* home journey — the room is the destination, drills are grouped under one label */
+  .baseline-hint{ margin-top:16px; font-size:0.95rem; color:var(--text-2); }
+  .hint-btn{
+    background:none; border:none; padding:0; cursor:pointer; font:inherit; font-weight:650;
+    color:var(--berry-2); text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px;
+  }
+  .hint-btn:hover{ color:var(--berry); }
+  .drills-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-top:34px; flex-wrap:wrap; }
+  @media (max-width:820px){ .drills-head .muted{ display:none; } }
+  .mode-card.warmup{ grid-column:1/-1; flex-direction:row; align-items:center; gap:16px; padding:16px 22px; }
+  .mode-card.warmup .icon{ width:24px; height:24px; flex-shrink:0; }
+  .mode-card.warmup h2{ font-size:1.05rem; }
+  .mode-card.warmup p{ font-size:0.88rem; }
+  .warm-copy{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .home-focus{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    margin-top:18px; padding-top:16px; border-top:1px solid var(--rule);
+  }
+  .home-focus .muted b{ color:var(--text); font-weight:650; }
+
+  @media print{
+    body{ background:#fff !important; color:#111 !important; }
+    .topnav, .stage, .row, .btn, .no-print{ display:none !important; }
+    .card{ background:#fff !important; border-color:#ddd !important; color:#111 !important; box-shadow:none !important; }
+    .band-ring-inner{ background:#fff !important; }
+    .band-value, .h-section{ color:#111 !important; }
+    .metric-value{ color:#111 !important; }
+    .metric-label,.metric-note,.section-title,.qcell{ color:#555 !important; }
+    .report-table td{ color:#111 !important; border-color:#ddd !important; }
+    .callout-focus{ background:#fdf3e2 !important; color:#7a5200 !important; }
+    .callout-coach{ background:#fbeef1 !important; color:#5c1530 !important; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="brand">
+    <span class="mark" data-icon="mic"></span> SpeakUp <small>by Revolab</small>
+  </div>
+  <div class="navlinks">
+    <button class="navlink active" id="navHome">Practice</button>
+    <a class="navlink" href="/bm.html">Belajar BM</a>
+    <a class="navlink" href="/live.html">Speaking room →</a>
+  </div>
+</nav>
+
+<!-- ============ HOME ============ -->
+<div class="page" id="homeView">
+  <h1 class="h-hero">Practice speaking <em>out loud</em>,<br>and find out exactly what to fix.</h1>
+  <p class="sub">Learn the words, drill the delivery, then talk it out in the discussion room — every answer you give is measured on pace, fillers, hesitation and clarity, and feeds one trajectory. Built on Revolab's Malaysian speech models.</p>
+
+  <p class="baseline-hint hidden" id="baselineHint">New here? <button class="hint-btn" id="baselineBtn">Start with a 60-second baseline →</button></p>
+
+  <div class="mode-grid">
+    <button class="mode-card featured" data-mode="muet_live">
+      <div class="feat-body">
+        <div class="feat-copy">
+          <span class="badge">Flagship · Live · BM</span>
+          <div class="icon" data-icon="cap"></div>
+          <h2>Bualan Kumpulan — Group Discussion</h2>
+          <p>The conversation you can't rehearse alone. Three AI Malaysians, each defending a different position in their own Revolab voice — a real 8-minute discussion in Bahasa Malaysia you have to talk your way through.</p>
+          <span class="feat-cta">Enter the discussion room →</span>
+        </div>
+        <div class="feat-cast">
+          <div class="cast"><span class="cast-av" style="background:#A8264B">A</span><span><b>Aiman</b><small>Option A · confident</small></span></div>
+          <div class="cast"><span class="cast-av" style="background:#8A5A1F">W</span><span><b>Wei Ling</b><small>Option B · collaborative</small></span></div>
+          <div class="cast"><span class="cast-av" style="background:#5B3A52">R</span><span><b>Ravi</b><small>Option C · devil's advocate</small></span></div>
+          <div class="cast cast-you"><span class="cast-av" style="background:#3F7A56">Y</span><span><b>You</b><small>Option D · your stance</small></span></div>
+        </div>
+      </div>
+    </button>
+
+  </div>
+
+  <div class="card hidden" id="progressCard" style="margin-top:28px;">
+    <div class="section-head">
+      <span class="section-title">Your progress</span>
+      <span class="muted" id="progressMeta"></span>
+    </div>
+    <div class="progress-flex">
+      <svg id="trajectory" viewBox="0 0 260 64" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="progress-stats">
+        <div class="band-now"><span id="bandNow">–</span><small>current level</small></div>
+        <div class="progress-nums" id="progressNums"></div>
+      </div>
+    </div>
+    <div class="home-focus hidden" id="homeFocus"></div>
+  </div>
+
+  <div class="drills-head">
+    <span class="section-title">Build what the room measures</span>
+    <span class="muted">every attempt feeds the same trajectory</span>
+  </div>
+
+  <div class="mode-grid" style="margin-top:14px;">
+    <button class="mode-card" data-mode="session">
+      <span class="badge badge-good">3 questions</span>
+      <div class="icon" data-icon="clipboard"></div>
+      <h2>Mock interview</h2>
+      <p>Three questions with adaptive follow-ups that quote what you actually said, then a scored report card you can export.</p>
+    </button>
+
+    <button class="mode-card" data-mode="codeswitch">
+      <span class="badge">Bilingual</span>
+      <div class="icon" data-icon="shuffle"></div>
+      <h2>Code-Switch Challenge</h2>
+      <p>The interviewer alternates English and Bahasa Malaysia. We detect which language you actually answered in.</p>
+    </button>
+
+    <button class="mode-card" data-mode="bm_lesson">
+      <span class="badge">Bahasa Malaysia</span>
+      <div class="icon" data-icon="spark"></div>
+      <h2>Belajar BM</h2>
+      <p>Themed vocabulary and phrases you can click to hear in a Malaysian voice, a quick matching quiz, then Latihan Lisan — speaking practice that checks you actually used the phrases.</p>
+    </button>
+
+    <button class="mode-card warmup" data-mode="practice">
+      <div class="icon" data-icon="target"></div>
+      <div class="warm-copy">
+        <h2>Free practice</h2>
+        <p>Warm-up — one question at a time, no structure. Good for a 60-second baseline or drilling a single weak spot.</p>
+      </div>
+    </button>
+  </div>
+</div>
+
+<!-- ============ SESSION ============ -->
+<div class="page page-narrow hidden" id="sessionView">
+  <div class="spread" style="margin-bottom:20px;">
+    <button class="btn btn-ghost" id="backHome">← Back</button>
+    <div class="row">
+      <div class="field">
+        <span class="field-label">Language</span>
+        <div class="segmented" id="langPills"></div>
+      </div>
+      <div class="field">
+        <span class="field-label">Examiner</span>
+        <div class="segmented" id="personaPills"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spread" id="progressRow" style="margin-bottom:14px;"></div>
+
+  <div class="question-card">
+    <div class="spread">
+      <span class="chip" id="categoryChip">Interview</span>
+      <span class="muted" id="langHint"></span>
+    </div>
+    <div class="question-text" id="questionText">Loading…</div>
+    <div class="chips hidden" id="targetChips" style="margin-top:14px;"></div>
+    <div class="row" style="margin-top:18px;">
+      <button class="btn" id="hearBtn"><span class="btn-icon" data-icon="volume"></span> Hear the question</button>
+      <button class="btn btn-ghost" id="nextBtn"><span class="btn-icon" data-icon="shuffle"></span> New question</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="orb-wrap" id="orbWrap" data-state="idle" data-persona="coach">
+      <div class="orb-ring"></div>
+      <button class="mic-btn" id="micBtn" aria-label="Tap to answer">
+        <svg class="avatar-face" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <radialGradient id="faceGradCoach" cx="35%" cy="30%" r="85%">
+              <stop offset="0%" stop-color="#F0A8BE"/><stop offset="100%" stop-color="#A8264B"/>
+            </radialGradient>
+            <radialGradient id="faceGradPanel" cx="35%" cy="30%" r="85%">
+              <stop offset="0%" stop-color="#E4C48F"/><stop offset="100%" stop-color="#6B4014"/>
+            </radialGradient>
+          </defs>
+          <circle id="avatarFaceCircle" cx="100" cy="102" r="78" fill="url(#faceGradCoach)"/>
+          <ellipse class="avatar-blush" cx="50" cy="120" rx="13" ry="7"/>
+          <ellipse class="avatar-blush" cx="150" cy="120" rx="13" ry="7"/>
+          <path class="avatar-brow" d="M 58 74 L 80 82"/>
+          <path class="avatar-brow" d="M 142 74 L 120 82"/>
+          <circle class="avatar-eye" id="avatarEyeL" cx="70" cy="94" r="9"/>
+          <circle class="avatar-eye" id="avatarEyeR" cx="130" cy="94" r="9"/>
+          <path class="avatar-eye-happy" d="M 59 96 Q 70 84 81 96"/>
+          <path class="avatar-eye-happy" d="M 119 96 Q 130 84 141 96"/>
+          <ellipse class="avatar-mouth" id="avatarMouth" cx="100" cy="130" rx="15" ry="4"/>
+        </svg>
+        <span class="mic-badge" data-icon="mic"></span>
+      </button>
+    </div>
+    <div class="muted" id="micCaption">Tap to answer — I'll know when you're done</div>
+  </div>
+
+  <!-- ---- analysis ---- -->
+  <div class="stack hidden" id="analysis" style="margin-top:10px;">
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title">Delivery analysis</span>
+        <span class="muted" id="analysisMeta"></span>
+      </div>
+      <div class="metric-grid" id="metricGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title">Speech timeline</span>
+        <span class="muted">where you spoke, and where you went silent</span>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <div class="tl-axis" id="timelineAxis"></div>
+      <div class="tl-legend">
+        <span><i class="swatch" style="background:var(--berry)"></i> speaking</span>
+        <span><i class="swatch" style="background:rgba(168,38,75,0.4)"></i> hesitation pause (1.2s+)</span>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn btn-ghost hidden" id="replayBtn"><span class="btn-icon" data-icon="volume"></span> Replay your answer</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head"><span class="section-title">Examiner feedback</span></div>
+      <div class="callout callout-coach" id="feedbackText"></div>
+      <div class="chips" id="contentChips" style="margin-top:14px;"></div>
+      <div class="chips" id="phraseChips" style="margin-top:10px;"></div>
+      <div class="phrase-note" id="phraseNote"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title">What you said</span>
+        <span class="muted">filler words highlighted</span>
+      </div>
+      <div class="transcript" id="transcript"></div>
+    </div>
+
+    <div class="row">
+      <button class="btn btn-primary hidden" id="sessionNextBtn">Next question →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ REPORT ============ -->
+<div class="page page-narrow hidden" id="reportView">
+  <div class="card">
+    <div class="band">
+      <div class="band-ring" id="bandRing">
+        <div class="band-ring-inner">
+          <div class="band-value" id="bandValue">–</div>
+          <div class="band-cap">EST. LEVEL</div>
+        </div>
+      </div>
+      <div>
+        <h2 class="h-section" id="reportTitle">Session report</h2>
+        <p class="sub" style="margin-top:8px;" id="reportTrend"></p>
+        <p class="muted" style="margin-top:8px; display:none;" id="historyLine"></p>
+        <p class="muted" style="margin-top:8px;">A CEFR-style estimate from measured delivery and content — not an official mark.</p>
+      </div>
+    </div>
+
+    <div class="metric-grid" style="margin-top:22px;" id="reportMetrics"></div>
+
+    <div class="table-scroll" style="margin-top:22px;">
+      <table class="report-table">
+        <tr><th>Question</th><th>WPM</th><th>Fillers</th><th>Pauses</th><th>Clarity</th><th>Content</th></tr>
+        <tbody id="reportRows"></tbody>
+      </table>
+    </div>
+
+    <div class="callout callout-focus" style="margin-top:18px;" id="focusBlock"></div>
+    <div class="row no-print hidden" style="margin-top:14px;" id="nextStepRow"></div>
+    <div class="callout callout-coach hidden" style="margin-top:14px;" id="closingBlock"></div>
+
+    <div class="row no-print" style="margin-top:22px;">
+      <button class="btn btn-primary" id="printReportBtn"><span class="btn-icon" data-icon="download"></span> Export PDF</button>
+      <button class="btn" id="restartBtn"><span class="btn-icon" data-icon="refresh"></span> New session</button>
+      <button class="btn btn-ghost" id="reportHomeBtn">← Home</button>
+    </div>
+  </div>
+</div>
+
+<audio id="promptPlayer" class="hidden"></audio>
+<audio id="feedbackPlayer" class="hidden"></audio>
+<audio id="replayPlayer" class="hidden"></audio>
+
+<script>
+const SESSION_LENGTH = 3;
+const CODESWITCH_SEQUENCE = ['en','ms','en'];
+
+let currentLanguage='en', currentPersona='coach', currentPrompt='', currentCategory='';
+let mode='practice', sessionResults=[], personasByCode={}, codeswitchIndex=0;
+let mediaRecorder=null, recordedChunks=[], isSubmitting=false;
+let lastRecordingUrl=null;
+let bmTheme=null, bmTargets=[], bmThemeId=null;
+
+/* modes that run a fixed sequence of questions ending in a report */
+const isSequenced = () => mode==='session'||mode==='codeswitch'||mode==='bm_lisan';
+const sessionLen = () => mode==='bm_lisan' ? 2 : SESSION_LENGTH;
+
+/* the guided next step — shared by the report and the home progress card */
+const NEXT_ACTIONS={
+  pacing:{label:'Drill your pacing now →', m:'practice'},
+  fillers:{label:'Drill filler words now →', m:'practice'},
+  hesitation:{label:'Drill your pauses now →', m:'practice'},
+  clarity:{label:'Practise clarity now →', m:'practice'},
+  content:{label:'Push your content — mock interview →', m:'session'},
+};
+const FOCUS_LABELS={pacing:'pacing', fillers:'filler words', hesitation:'hesitation pauses', clarity:'clarity', content:'content'};
+
+const $ = id => document.getElementById(id);
+const homeView=$('homeView'), sessionView=$('sessionView'), reportView=$('reportView');
+const langPillsEl=$('langPills'), personaPillsEl=$('personaPills'), progressRow=$('progressRow');
+const questionText=$('questionText'), categoryChip=$('categoryChip'), langHint=$('langHint');
+const orbWrap=$('orbWrap'), micBtn=$('micBtn'), micCaption=$('micCaption');
+const analysisEl=$('analysis'), sessionNextBtn=$('sessionNextBtn'), nextBtn=$('nextBtn'), hearBtn=$('hearBtn');
+const avatarFaceCircle=$('avatarFaceCircle'), avatarEyeL=$('avatarEyeL'), avatarEyeR=$('avatarEyeR'), avatarMouth=$('avatarMouth');
+
+/* ---------- avatar ---------- */
+const MOUTH={idle:{rx:15,ry:4},listening:{rx:15,ry:6},thinking:{rx:12,ry:3},happy:{rx:20,ry:13},concerned:{rx:13,ry:2}};
+let talkInterval=null;
+function applyMouth(){ const s=MOUTH[orbWrap.dataset.state]||MOUTH.idle; avatarMouth.setAttribute('rx',s.rx); avatarMouth.setAttribute('ry',s.ry); }
+function setAvatar(state){ orbWrap.dataset.state=state; if(!talkInterval) applyMouth(); }
+function setAvatarPersona(code){ orbWrap.dataset.persona=code; avatarFaceCircle.setAttribute('fill', code==='panel'?'url(#faceGradPanel)':'url(#faceGradCoach)'); }
+(function blink(){ const next=()=>setTimeout(()=>{ avatarEyeL.classList.add('blink'); avatarEyeR.classList.add('blink');
+  setTimeout(()=>{avatarEyeL.classList.remove('blink');avatarEyeR.classList.remove('blink');},140); next(); }, 2200+Math.random()*2600); next(); })();
+function startTalking(){ if(talkInterval) return; const b=MOUTH[orbWrap.dataset.state]||MOUTH.idle; let open=false;
+  talkInterval=setInterval(()=>{ open=!open; avatarMouth.setAttribute('ry',open?b.ry+7:b.ry); avatarMouth.setAttribute('rx',open?b.rx-2:b.rx); },130); }
+function stopTalking(){ clearInterval(talkInterval); talkInterval=null; applyMouth(); }
+['promptPlayer','feedbackPlayer'].forEach(id=>{ const el=$(id);
+  el.addEventListener('play',startTalking); el.addEventListener('pause',stopTalking); el.addEventListener('ended',stopTalking); });
+
+/* ---------- nav ---------- */
+function show(view){ [homeView,sessionView,reportView].forEach(v=>v.classList.add('hidden')); view.classList.remove('hidden'); window.scrollTo(0,0); }
+document.querySelectorAll('.mode-card').forEach(card=>{
+  card.onclick=()=>{ const m=card.dataset.mode;
+    if(m==='muet_live'){ window.location.href='/live.html'; return; }
+    if(m==='bm_lesson'){ window.location.href='/bm.html'; return; }
+    show(sessionView); startMode(m); };
+});
+const goHome=()=>{ show(homeView); loadHistory(); };
+$('backHome').onclick=goHome;
+$('reportHomeBtn').onclick=goHome;
+$('navHome').onclick=goHome;
+$('baselineBtn').onclick=()=>{ show(sessionView); startMode('practice'); };
+
+/* ---------- setup ---------- */
+function setActive(container,btn){ [...container.children].forEach(c=>c.classList.remove('active')); btn.classList.add('active'); }
+async function loadLanguages(){
+  const langs=await (await fetch('/api/languages')).json();
+  langPillsEl.innerHTML='';
+  langs.forEach((l,i)=>{ const b=document.createElement('button'); b.className=i===0?'active':''; b.textContent=l.name; b.dataset.code=l.code;
+    b.onclick=()=>{ currentLanguage=l.code; setActive(langPillsEl,b); loadPrompt(); }; langPillsEl.appendChild(b); });
+  if(langs.length) currentLanguage=langs[0].code;
+}
+async function loadPersonas(){
+  const ps=await (await fetch('/api/personas')).json();
+  personasByCode=Object.fromEntries(ps.map(p=>[p.code,p]));
+  personaPillsEl.innerHTML='';
+  ps.forEach((p,i)=>{ const b=document.createElement('button'); b.className=i===0?'active':''; b.textContent=p.name;
+    b.title=p.label; b.onclick=()=>{ currentPersona=p.code; setActive(personaPillsEl,b); setAvatarPersona(p.code); }; personaPillsEl.appendChild(b); });
+  if(ps.length) currentPersona=ps[0].code;
+  setAvatarPersona(currentPersona);
+}
+function lockLang(l){ [...langPillsEl.children].forEach(b=>b.disabled=l); }
+function lockAll(l){ [...langPillsEl.children,...personaPillsEl.children].forEach(b=>b.disabled=l); }
+function setActiveLang(code){ [...langPillsEl.children].forEach(b=>b.classList.toggle('active', b.dataset.code===code)); }
+
+async function startMode(m, themeId){
+  mode=m; sessionResults=[]; codeswitchIndex=0;
+  analysisEl.classList.add('hidden');
+  lockAll(m==='session'); lockLang(isSequenced());
+  if(m==='codeswitch') currentLanguage=CODESWITCH_SEQUENCE[0];
+  if(m==='bm_lisan'){
+    currentLanguage='ms'; setActiveLang('ms');
+    bmThemeId = themeId || BM_THEMES[0].id;
+    bmTheme = BM_THEMES.find(t=>t.id===bmThemeId) || BM_THEMES[0];
+    bmTargets=[];
+  }
+  updateProgress();
+  if(isSequenced()){
+    try{ const d=await (await fetch(`/api/persona-intro?persona=${currentPersona}&language=${currentLanguage}`)).json();
+      const p=$('promptPlayer'); p.src=`/api/speak?text=${encodeURIComponent(d.text)}&language=${currentLanguage}&persona=${currentPersona}`; p.play();
+    }catch(e){}
+  }
+  loadPrompt();
+}
+
+function updateProgress(){
+  if(!isSequenced()){ progressRow.innerHTML=''; return; }
+  const n=sessionLen();
+  const dots=Array.from({length:n},(_,i)=>`<span class="dot ${i<sessionResults.length?'done':(i===sessionResults.length?'current':'')}"></span>`).join('');
+  const note = mode==='codeswitch' ? 'language switches each turn'
+    : mode==='bm_lisan' ? 'Bahasa Malaysia · guna frasa sasaran'
+    : 'language & examiner locked';
+  progressRow.innerHTML=`<div class="progress-dots">${dots}<span class="muted" style="margin-left:8px">Question ${Math.min(sessionResults.length+1,n)} of ${n}</span></div><span class="muted">${note}</span>`;
+}
+
+/* ---------- questions ---------- */
+async function loadPrompt(){
+  analysisEl.classList.add('hidden'); sessionNextBtn.classList.add('hidden');
+  micBtn.disabled=false; setAvatar('idle');
+  nextBtn.classList.toggle('hidden', isSequenced());
+  if(mode==='bm_lisan'){ loadBmSoalan(); return; }
+  $('targetChips').classList.add('hidden');
+  questionText.textContent='Loading…';
+  const d=await (await fetch(`/api/prompt?language=${currentLanguage}`)).json();
+  currentPrompt=d.text; currentCategory=d.category;
+  questionText.textContent=d.text; categoryChip.textContent=d.category;
+  langHint.innerHTML = mode==='codeswitch' ? `<span class="btn-icon" style="width:12px;height:12px;vertical-align:-1px">${iconSvg('shuffle')}</span> answer in ${currentLanguage==='ms'?'Bahasa Malaysia':'English'}` : '';
+  updateProgress();
+}
+/* BM questions come from the lesson theme, not the prompt bank — the targets ride along */
+function loadBmSoalan(){
+  const q = bmTheme.soalan[Math.min(sessionResults.length, bmTheme.soalan.length-1)];
+  currentPrompt=q.text; currentCategory=bmTheme.title; bmTargets=q.targets;
+  questionText.textContent=q.text; categoryChip.textContent=bmTheme.title;
+  langHint.innerHTML = `<span class="btn-icon" style="width:12px;height:12px;vertical-align:-1px">${iconSvg('volume')}</span> jawab dalam Bahasa Malaysia`;
+  renderTargetChips();
+  updateProgress();
+}
+function renderTargetChips(){
+  const el=$('targetChips');
+  if(mode!=='bm_lisan'||!bmTargets.length){ el.classList.add('hidden'); el.innerHTML=''; return; }
+  el.classList.remove('hidden');
+  el.innerHTML = bmTargets.map(t=>`<button class="chip target-chip" data-say="${t.replace(/"/g,'&quot;')}">${iconSvg('volume')}${t}</button>`).join('');
+}
+$('targetChips').onclick=e=>{
+  const c=e.target.closest('.target-chip'); if(!c) return;
+  const p=$('promptPlayer'); $('feedbackPlayer').pause();
+  p.src=`/api/speak?text=${encodeURIComponent(c.dataset.say)}&language=ms&persona=${currentPersona}`; p.play();
+};
+async function loadFollowup(prev){
+  analysisEl.classList.add('hidden'); sessionNextBtn.classList.add('hidden');
+  micBtn.disabled=false; setAvatar('thinking'); questionText.textContent='Thinking of a follow-up…';
+  const f=new FormData();
+  f.append('language',currentLanguage); f.append('persona',currentPersona); f.append('category',prev.category);
+  f.append('previous_question',prev.question); f.append('previous_transcript',prev.transcript);
+  const d=await (await fetch('/api/next-question',{method:'POST',body:f})).json();
+  currentPrompt=d.text; currentCategory=d.category;
+  questionText.textContent=d.text; categoryChip.textContent=d.category;
+  langHint.innerHTML = mode==='codeswitch' ? `<span class="btn-icon" style="width:12px;height:12px;vertical-align:-1px">${iconSvg('shuffle')}</span> answer in ${currentLanguage==='ms'?'Bahasa Malaysia':'English'}` : '';
+  setAvatar('idle'); updateProgress();
+}
+nextBtn.onclick=loadPrompt;
+sessionNextBtn.onclick=()=>{
+  if(sessionResults.length>=sessionLen()){ showReport(); return; }
+  if(mode==='bm_lisan'){ loadPrompt(); return; }
+  if(mode==='codeswitch'){ codeswitchIndex=Math.min(codeswitchIndex+1,CODESWITCH_SEQUENCE.length-1); currentLanguage=CODESWITCH_SEQUENCE[codeswitchIndex]; }
+  loadFollowup(sessionResults[sessionResults.length-1]);
+};
+hearBtn.onclick=()=>{ const p=$('promptPlayer');
+  p.src=`/api/speak?text=${encodeURIComponent(currentPrompt)}&language=${currentLanguage}&persona=${currentPersona}`; p.play(); };
+$('replayBtn').onclick=()=>{
+  if(!lastRecordingUrl) return;
+  $('promptPlayer').pause(); $('feedbackPlayer').pause();
+  const r=$('replayPlayer');
+  if(r.src!==lastRecordingUrl) r.src=lastRecordingUrl;
+  r.paused ? r.play() : r.pause();
+};
+
+/* ---------- recording ---------- */
+let audioCtx=null, silenceTimer=null;
+const RMS_THRESHOLD=0.02, SILENCE_MS=1300, MIN_MS=700, MAX_MS=45000;
+function startSilenceDetection(stream){
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const an=audioCtx.createAnalyser(); an.fftSize=2048;
+  audioCtx.createMediaStreamSource(stream).connect(an);
+  const buf=new Uint8Array(an.fftSize);
+  let spoke=false, silenceStart=null; const t0=Date.now();
+  silenceTimer=setInterval(()=>{
+    an.getByteTimeDomainData(buf);
+    let sum=0; for(let i=0;i<buf.length;i++){ const v=(buf[i]-128)/128; sum+=v*v; }
+    const rms=Math.sqrt(sum/buf.length), elapsed=Date.now()-t0;
+    if(rms>RMS_THRESHOLD){ spoke=true; silenceStart=null; }
+    else if(spoke&&silenceStart===null){ silenceStart=Date.now(); }
+    const quiet=spoke&&silenceStart!==null&&(Date.now()-silenceStart>SILENCE_MS);
+    if((quiet&&elapsed>MIN_MS)||elapsed>MAX_MS){ if(mediaRecorder&&mediaRecorder.state==='recording') mediaRecorder.stop(); }
+  },100);
+}
+function stopSilenceDetection(){ if(silenceTimer){clearInterval(silenceTimer);silenceTimer=null;} if(audioCtx){audioCtx.close();audioCtx=null;} }
+
+micBtn.onclick=async()=>{
+  if(isSubmitting) return;
+  if(mediaRecorder&&mediaRecorder.state==='recording'){ mediaRecorder.stop(); return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(lastRecordingUrl){ URL.revokeObjectURL(lastRecordingUrl); lastRecordingUrl=null; }
+    $('replayBtn').classList.add('hidden');
+    recordedChunks=[]; mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=e=>{ if(e.data.size>0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop=()=>{
+      stopSilenceDetection(); stream.getTracks().forEach(t=>t.stop());
+      orbWrap.classList.remove('recording'); setAvatar('thinking');
+      micCaption.textContent='Analysing your answer…'; isSubmitting=true;
+      const blob=new Blob(recordedChunks,{type:'audio/webm'});
+      if(blob.size>0) lastRecordingUrl=URL.createObjectURL(blob);
+      submitAttempt(blob).finally(()=>{isSubmitting=false;});
+    };
+    mediaRecorder.start(); startSilenceDetection(stream);
+    orbWrap.classList.add('recording'); setAvatar('listening');
+    micCaption.textContent="Listening… I'll know when you're done (or tap to stop)";
+  }catch(e){ micCaption.textContent='Microphone access denied or unavailable.'; }
+};
+
+async function submitAttempt(blob){
+  const f=new FormData();
+  f.append('audio',blob,'attempt.webm'); f.append('question',currentPrompt); f.append('category',currentCategory);
+  f.append('mode',mode);
+  f.append('language', mode==='codeswitch'?'':currentLanguage);
+  if(mode==='codeswitch') f.append('expected_language',currentLanguage);
+  f.append('persona',currentPersona);
+  try{
+    const res=await fetch('/api/practice',{method:'POST',body:f});
+    if(!res.ok) throw new Error('failed');
+    renderAnalysis(await res.json());
+  }catch(e){ micCaption.textContent='Something went wrong. Try again.'; return; }
+  micCaption.textContent="Tap to answer — I'll know when you're done";
+}
+
+/* ---------- analysis rendering ---------- */
+function metricCard({label,value,cls,note,bench}){
+  const b = bench ? `
+    <div class="bench">
+      <div class="bench-zone" style="left:${bench.zoneStart}%;width:${bench.zoneWidth}%"></div>
+      <div class="bench-marker" style="left:${bench.marker}%"></div>
+    </div>
+    <div class="bench-caption"><span>${bench.min}</span><span>${bench.idealLabel}</span><span>${bench.max}</span></div>` : '';
+  return `<div class="metric">
+    <div class="metric-head"><span class="metric-label">${label}</span></div>
+    <div class="metric-value ${cls||''}">${value}</div>
+    <div class="metric-note">${note||''}</div>${b}
+  </div>`;
+}
+
+function renderTimeline(segments,duration){
+  const tl=$('timeline'), axis=$('timelineAxis');
+  tl.innerHTML=''; axis.innerHTML='';
+  if(!segments||!segments.length||!duration){ tl.innerHTML='<div class="metric-note" style="padding:18px">No timing data for this answer.</div>'; return; }
+  const pct=t=>Math.max(0,Math.min(100,(t/duration)*100));
+  segments.forEach(s=>{
+    const d=document.createElement('div'); d.className='tl-seg';
+    d.style.left=pct(s.start)+'%'; d.style.width=Math.max(pct(s.end)-pct(s.start),0.6)+'%';
+    d.title=s.text; tl.appendChild(d);
+  });
+  for(let i=1;i<segments.length;i++){
+    const gap=segments[i].start-segments[i-1].end;
+    if(gap>=1.2){
+      const g=document.createElement('div'); g.className='tl-gap';
+      g.style.left=pct(segments[i-1].end)+'%'; g.style.width=(pct(segments[i].start)-pct(segments[i-1].end))+'%';
+      tl.appendChild(g);
+      const lbl=document.createElement('div'); lbl.className='tl-gap-label';
+      lbl.style.left=pct(segments[i-1].end)+'%'; lbl.textContent=gap.toFixed(1)+'s';
+      tl.appendChild(lbl);
+    }
+  }
+  axis.innerHTML=`<span>0s</span><span>${(duration/2).toFixed(1)}s</span><span>${duration.toFixed(1)}s</span>`;
+}
+
+function renderAnalysis(d){
+  analysisEl.classList.remove('hidden');
+  micBtn.disabled = isSequenced();
+  const noSpeech = d.tokens.length===0;
+  const score = scoreAttempt(d);
+  setAvatar(noSpeech?'concerned':(score>=75?'happy':(score<50?'concerned':'idle')));
+
+  $('analysisMeta').textContent = `${d.duration_s}s answer${d.detected_language?` · detected ${d.detected_language==='ms'?'Bahasa Malaysia':'English'}`:''}`;
+
+  // WPM shown against the 110–160 healthy speaking range, not as a naked number
+  const wpmClamped=Math.max(60,Math.min(220,d.wpm));
+  $('metricGrid').innerHTML =
+    metricCard({label:'Pace', value:d.wpm+' <span style="font-size:0.9rem;color:var(--text-3)">wpm</span>',
+      cls: noSpeech?'bad':(d.pace_label==='good'?'good':'warn'),
+      note: noSpeech?'No speech detected':(d.pace_label==='good'?'Comfortable to follow':(d.pace_label==='fast'?'Faster than ideal':'Slower than ideal')),
+      bench:{zoneStart:((110-60)/160)*100, zoneWidth:((160-110)/160)*100, marker:((wpmClamped-60)/160)*100, min:'60', idealLabel:'110–160 ideal', max:'220'}}) +
+    metricCard({label:'Filler words', value:d.filler_count,
+      cls: d.filler_count===0?'good':(d.filler_count>=5?'bad':'warn'),
+      note: d.filler_count===0?'None — very clean':'“um”, “uh”, “like”'}) +
+    metricCard({label:'Hesitation', value:d.pause_count,
+      cls: d.pause_count===0?'good':(d.pause_count>=2?'bad':'warn'),
+      note: d.pause_count?`longest ${d.longest_pause_s}s of silence`:'No long silences'}) +
+    metricCard({label:'Clarity', value:d.clarity_pct+'%',
+      cls: d.clarity_pct>=80?'good':(d.clarity_pct>=60?'warn':'bad'), note:'How cleanly it transcribed'}) +
+    metricCard({label:'Content', value:d.content_score,
+      cls: d.content_score>=80?'good':(d.content_score>=60?'warn':'bad'), note:'Structure, specificity, relevance'});
+
+  renderTimeline(d.segments, d.duration_s);
+
+  $('feedbackText').textContent=d.feedback_text;
+  const chips=$('contentChips'); chips.innerHTML='';
+  const chip=(t,l)=>`<span class="chip ${l}">${t}</span>`;
+  chips.innerHTML = chip(`Structure: ${d.content_structure}`,d.content_structure)
+    + chip(`Specificity: ${d.content_specificity}`,d.content_specificity)
+    + chip(`Relevance: ${d.content_relevance}`,d.content_relevance)
+    + (d.switched_correctly===true?chip(`Switched language correctly`,'high'):'')
+    + (d.switched_correctly===false?chip(`Answered in the wrong language`,'low'):'');
+
+  // BM target phrases — did the taught phrases actually come out? display-only, never scored
+  const norm = s => (s||'').toLowerCase().replace(/[.,!?;:"'’‘()]/g,'').replace(/\s+/g,' ').trim();
+  let phraseHits=null;
+  const pc=$('phraseChips'); pc.innerHTML=''; $('phraseNote').textContent='';
+  if(mode==='bm_lisan' && bmTargets.length){
+    const hits=bmTargets.map(t=>({t, used:norm(d.transcript).indexOf(norm(t))!==-1}));
+    const used=hits.filter(h=>h.used).length;
+    phraseHits=used+'/'+bmTargets.length;
+    pc.innerHTML=hits.map(h=>h.used
+      ? `<span class="chip high">${iconSvg('check')}${h.t}</span>`
+      : `<span class="chip">${h.t}</span>`).join('');
+    $('phraseNote').textContent=`Frasa sasaran: ${used}/${bmTargets.length} digunakan`;
+  }
+
+  const tr=$('transcript'); tr.innerHTML='';
+  if(noSpeech) tr.innerHTML='<span class="muted">(nothing recognised)</span>';
+  else d.tokens.forEach(t=>{ const s=document.createElement('span'); s.className='word '+t.status; s.textContent=t.word; tr.appendChild(s); });
+
+  if(d.feedback_text){ const p=$('feedbackPlayer');
+    p.src=`/api/speak?text=${encodeURIComponent(d.feedback_text)}&language=en&persona=${currentPersona}`; p.play(); }
+
+  if(isSequenced()){
+    sessionResults.push({question:currentPrompt,category:currentCategory,transcript:d.transcript,
+      wpm:d.wpm,pace_label:d.pace_label,filler_count:d.filler_count,clarity_pct:d.clarity_pct,
+      pause_count:d.pause_count,content_score:d.content_score,score,
+      expected_language:mode==='codeswitch'?currentLanguage:null,
+      detected_language:d.detected_language,switched_correctly:d.switched_correctly,
+      phraseHits});
+    updateProgress();
+    sessionNextBtn.textContent = sessionResults.length>=sessionLen()?'See report →':'Next question →';
+    sessionNextBtn.classList.remove('hidden');
+  }
+  $('replayBtn').classList.toggle('hidden', !lastRecordingUrl);
+  analysisEl.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function scoreAttempt(d){
+  const pace=d.pace_label==='good'?100:72;
+  const filler=Math.max(0,100-d.filler_count*15);
+  const delivery=(pace+filler+d.clarity_pct)/3;
+  return Math.round((delivery+d.content_score)/2);
+}
+
+/* ---------- report ---------- */
+function showReport(){
+  show(reportView);
+  lockAll(false);
+  const avg=k=>sessionResults.reduce((s,r)=>s+r[k],0)/sessionResults.length;
+  const overall=Math.round(avg('score'));
+
+  // CEFR-style level estimate from the same numbers — mirrors the ladder in
+  // app/history.py so the report and the trajectory never disagree
+  const band = overall>=85?'C1':overall>=72?'B2':overall>=58?'B1':overall>=44?'A2':'A1';
+  const ring=$('bandRing');
+  ring.style.setProperty('--pct',overall);
+  ring.style.setProperty('--ring-color', overall>=68?'var(--good)':(overall>=44?'var(--warn)':'var(--bad)'));
+  $('bandValue').textContent=band;
+
+  const first=sessionResults[0].score, last=sessionResults[sessionResults.length-1].score;
+  const trend = last>first+5?'Trending up — your later answers scored higher.'
+    : last<first-5?'Trending down — your first answer was your strongest.'
+    : 'Consistent across all answers.';
+  $('reportTrend').textContent=`${sessionResults.length} answers · overall ${overall}/100 · ${trend}`;
+
+  $('reportMetrics').innerHTML =
+    metricCard({label:'Avg pace',value:Math.round(avg('wpm'))+' wpm',note:'110–160 is the comfortable range'}) +
+    metricCard({label:'Avg fillers',value:avg('filler_count').toFixed(1),note:'per answer'}) +
+    metricCard({label:'Avg hesitation',value:avg('pause_count').toFixed(1),note:'long silences per answer'}) +
+    metricCard({label:'Avg content',value:Math.round(avg('content_score')),note:'structure & relevance'});
+
+  $('reportRows').innerHTML = sessionResults.map((r,i)=>{
+    const badge = r.expected_language ? ` <span class="lang-badge ${r.switched_correctly?'ok':'miss'}">${iconSvg(r.switched_correctly?'check':'cross')} ${r.expected_language==='ms'?'BM':'EN'}</span>` : '';
+    const frasa = r.phraseHits ? ` <span class="lang-badge">${iconSvg(r.phraseHits.split('/')[0]>0?'check':'cross')} frasa ${r.phraseHits}</span>` : '';
+    return `<tr><td class="qcell">${i+1}. ${r.question}${badge}${frasa}</td><td>${r.wpm}</td><td>${r.filler_count}</td><td>${r.pause_count}</td><td>${r.clarity_pct}%</td><td>${r.content_score}</td></tr>`;
+  }).join('');
+
+  const dims=[
+    {k:'pacing', s:sessionResults.filter(r=>r.pace_label==='good').length/sessionResults.length*100, t:'Focus area: pacing. Aim for the 110–160 wpm range — practise slowing down or adding energy.'},
+    {k:'fillers', s:Math.max(0,100-avg('filler_count')*15), t:`Focus area: filler words. You averaged ${avg('filler_count').toFixed(1)} per answer — pause silently instead of saying "um".`},
+    {k:'clarity', s:avg('clarity_pct'), t:'Focus area: clarity. Speak a little slower and closer to the mic.'},
+    {k:'content', s:avg('content_score'), t:`Focus area: content. Averaged ${Math.round(avg('content_score'))}/100 — use concrete examples and answer what was actually asked.`},
+    {k:'hesitation', s:Math.max(0,100-avg('pause_count')*30), t:`Focus area: hesitation. ${avg('pause_count').toFixed(1)} long silences per answer — bridge them with "let me think for a second".`},
+  ];
+  const weakest=dims.reduce((m,d)=>d.s<m.s?d:m);
+  $('focusBlock').textContent = weakest.s>=85 ? 'Strong session — pacing, fillers, clarity and content were all solid.' : weakest.t;
+
+  // guided next step — the report ends by telling you exactly what to do now
+  const nextRow=$('nextStepRow');
+  if(weakest.s>=85){
+    nextRow.classList.add('hidden');
+  }else if(mode==='bm_lisan'){
+    nextRow.innerHTML=`<button class="btn btn-primary" id="nextThemeBtn"><span class="btn-icon">${iconSvg('spark')}</span> Belajar BM — tema lain →</button>`;
+    nextRow.classList.remove('hidden');
+    $('nextThemeBtn').onclick=()=>{ window.location.href='/bm.html'; };
+  }else{
+    const a=NEXT_ACTIONS[weakest.k];
+    nextRow.innerHTML=`<button class="btn btn-primary" id="nextStepBtn">${a.label}</button>`;
+    nextRow.classList.remove('hidden');
+    $('nextStepBtn').onclick=()=>{ show(sessionView); startMode(a.m); };
+  }
+
+  loadHistory().then(h=>{
+    const el=$('historyLine');
+    if(h&&h.total>sessionResults.length){
+      el.style.display='block';
+      el.textContent=`Across all your practice: ${h.total} answers · average ${h.avg_score}/100 · current level estimate ${h.band}.`;
+    }
+  });
+
+  loadClosing();
+}
+
+async function loadClosing(){
+  const block=$('closingBlock');
+  block.textContent='Preparing the examiner’s closing remarks…'; block.classList.remove('hidden');
+  try{
+    const res=await fetch('/api/session-summary',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({language:currentLanguage,persona:currentPersona,
+        results:sessionResults.map(r=>({question:r.question,transcript:r.transcript,wpm:r.wpm,
+          filler_count:r.filler_count,clarity_pct:r.clarity_pct,content_score:r.content_score}))})});
+    const d=await res.json();
+    const name=(personasByCode[currentPersona]||{}).name||'Your examiner';
+    block.innerHTML=`<div class="section-title" style="margin-bottom:8px">${name}'s closing remarks</div>${d.summary_text}`;
+    if(d.summary_text){ const p=$('feedbackPlayer');
+      p.src=`/api/speak?text=${encodeURIComponent(d.summary_text)}&language=${currentLanguage}&persona=${currentPersona}`; p.play(); }
+  }catch(e){ block.classList.add('hidden'); }
+}
+
+/* ---------- progress across sessions ---------- */
+async function loadHistory(){
+  try{
+    const h=await (await fetch('/api/history')).json();
+    renderProgress(h);
+    return h;
+  }catch(e){ return null; }
+}
+function renderProgress(h){
+  const has = h && h.total;
+  $('baselineHint').classList.toggle('hidden', !!has);
+  const card=$('progressCard');
+  if(!has){ card.classList.add('hidden'); $('homeFocus').classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  $('progressMeta').textContent=`${h.total} scored ${h.total===1?'answer':'answers'} so far`;
+  $('bandNow').textContent=h.band;
+
+  const scores=h.attempts.map(a=>a.score);
+  const svg=$('trajectory'), W=260, H=64, pad=6;
+  const x=i=>scores.length===1?W/2:pad+i*(W-2*pad)/(scores.length-1);
+  const y=s=>H-pad-(Math.max(0,Math.min(100,s))/100)*(H-2*pad);
+  const last=scores.length-1;
+  svg.innerHTML = scores.length===1
+    ? `<circle cx="${x(0)}" cy="${y(scores[0])}" r="3.2" fill="var(--berry)"/>`
+    : `<polygon points="${pad},${H-pad} ${scores.map((s,i)=>`${x(i).toFixed(1)},${y(s).toFixed(1)}`).join(' ')} ${x(last).toFixed(1)},${H-pad}" fill="var(--berry-soft)"/>
+       <polyline points="${scores.map((s,i)=>`${x(i).toFixed(1)},${y(s).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--berry)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+       <circle cx="${x(last).toFixed(1)}" cy="${y(scores[last]).toFixed(1)}" r="3.2" fill="var(--berry)"/>`;
+
+  const delta = h.total>=2 ? `<div class="pnum"><b>${h.delta>=0?'+':''}${h.delta}</b><span>vs your first answers</span></div>` : '';
+  const g=goalStats(h.attempts, BM_DAILY_GOAL);
+  const streak = g.streak>0 ? `<div class="pnum"><b>${g.streak}</b><span>${iconSvg('spark')}day streak</span></div>` : '';
+  const goal = `<div class="pnum"><b>${g.todayCount}/${BM_DAILY_GOAL}</b><span>goal today</span></div>`;
+  $('progressNums').innerHTML=`<div class="pnum"><b>${h.avg_score}</b><span>average score</span></div>${delta}${streak}${goal}`;
+
+  // the home coach — name the weakest skill over recent answers, offer the one-tap drill
+  const f=historyFocus(h.attempts), hf=$('homeFocus');
+  if(f && f.s<85){
+    hf.innerHTML=`<span class="muted">Focus area: <b>${FOCUS_LABELS[f.k]}</b></span>
+      <button class="btn btn-ghost" id="focusDrillBtn">Drill it now →</button>`;
+    $('focusDrillBtn').onclick=()=>{ show(sessionView); startMode(NEXT_ACTIONS[f.k].m); };
+    hf.classList.remove('hidden');
+  } else hf.classList.add('hidden');
+}
+
+/* weakest delivery skill over recent history — same yardsticks the report uses */
+function historyFocus(attempts){
+  const a=(attempts||[]).slice(-20);
+  if(a.length<3) return null;
+  const avg=k=>a.reduce((s,x)=>s+(x[k]||0),0)/a.length;
+  const dims=[
+    {k:'pacing', s:a.filter(x=>x.wpm>=110&&x.wpm<=160).length/a.length*100},
+    {k:'fillers', s:Math.max(0,100-avg('filler_count')*15)},
+    {k:'hesitation', s:Math.max(0,100-avg('pause_count')*30)},
+    {k:'clarity', s:avg('clarity_pct')},
+    {k:'content', s:avg('content_score')},
+  ];
+  return dims.reduce((m,d)=>d.s<m.s?d:m);
+}
+
+/* streak + daily goal from history timestamps — local-day math, never string slices */
+const localDay = ts => { const d=new Date(ts); return isNaN(d.getTime()) ? null
+  : d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+function goalStats(attempts, goal){
+  const counts={};
+  (attempts||[]).forEach(a=>{ const k=localDay(a.ts); if(k) counts[k]=(counts[k]||0)+1; });
+  const prevDay=day=>{ const x=new Date(day+'T12:00:00'); x.setDate(x.getDate()-1); return localDay(x); };
+  const today=localDay(new Date());
+  let cur = (counts[today]||0)>=goal ? today : prevDay(today);
+  let streak=0;
+  while(cur && (counts[cur]||0)>=goal){ streak++; cur=prevDay(cur); }
+  return { todayCount:counts[today]||0, streak };
+}
+
+$('printReportBtn').onclick=()=>window.print();
+$('restartBtn').onclick=()=>{ show(sessionView); startMode(mode, bmThemeId); };
+
+hydrateIcons();
+loadHistory();
+Promise.all([loadLanguages(),loadPersonas()]).then(()=>{
+  const params=new URLSearchParams(location.search);
+  const m=params.get('mode');
+  if(m){
+    // deep links: the exam report's drill buttons land here as /?mode=practice|session|codeswitch,
+    // Belajar BM as /?mode=bm_lisan&theme=<id>
+    show(sessionView);
+    startMode(m, params.get('theme'));
+  }
+});
+</script>
+</body>
+</html>

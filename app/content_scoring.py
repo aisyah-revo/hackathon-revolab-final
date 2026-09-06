@@ -1,0 +1,101 @@
+"""Content-quality scoring via a locally hosted LLM (OpenAI-compatible).
+
+Complements the deterministic delivery analytics (pace/fillers/clarity) with
+a judgment call only an LLM can make: did the answer actually address the
+question, was it specific, was it structured. If the LLM call fails or
+returns something unparseable, we fail soft — content scoring is a bonus on
+top of the delivery loop, never a blocker for it.
+"""
+
+import json
+import os
+import re
+
+import requests
+
+VLLM_BASE_URL = os.environ.get("VLLM_BASE_URL", "http://localhost:8850")
+VLLM_MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen3-Omni-30B-A3B-Instruct")
+
+_JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
+
+FALLBACK = {
+    "structure": "medium",
+    "specificity": "medium",
+    "relevance": "medium",
+    "content_score": 70,
+    "tip": "Content scoring is unavailable right now — delivery feedback above still applies.",
+}
+
+
+def score_content(question: str, transcript: str, category: str = "", persona_tone: str = "") -> dict:
+    if not transcript.strip():
+        return {
+            "structure": "low",
+            "specificity": "low",
+            "relevance": "low",
+            "content_score": 0,
+            "tip": "No answer was recognized to evaluate.",
+        }
+
+    is_behavioral = category.strip().lower() == "interview"
+    star_instruction = (
+        "\n\nThis is a behavioral interview question, so judge 'structure' specifically "
+        "against the STAR method: Situation, Task, Action, Result. Your tip MUST name the "
+        "single weakest or missing STAR component by name (e.g. 'You never stated the "
+        "Result — always end with the outcome') rather than a generic structure comment. "
+        "If all four are present, say so and suggest tightening whichever is weakest."
+        if is_behavioral
+        else ""
+    )
+    tone_instruction = f"\n\nWrite the tip in a {persona_tone} tone." if persona_tone else ""
+    tone_instruction += (
+        " Write the tip in English regardless of what language the question or "
+        "answer used — it's spoken back through an English voice."
+    )
+
+    prompt = (
+        f"Question: {question}\n"
+        f"Answer transcript: {transcript}\n\n"
+        "Evaluate this answer's CONTENT quality only (ignore filler words, pace, "
+        "or delivery — that's scored separately). Judge whether it actually "
+        "answers the question, whether it's specific and concrete (not vague "
+        f"generalities), and whether it's clearly structured.{star_instruction}{tone_instruction}\n\n"
+        "Return ONLY a JSON object with keys: "
+        'structure ("low"/"medium"/"high"), '
+        'specificity ("low"/"medium"/"high"), '
+        'relevance ("low"/"medium"/"high"), '
+        "content_score (integer 0-100), "
+        "tip (one short sentence of coaching advice about the content, not delivery, "
+        "written in the requested tone)."
+    )
+
+    try:
+        resp = requests.post(
+            f"{VLLM_BASE_URL}/v1/chat/completions",
+            json={
+                "model": VLLM_MODEL,
+                "messages": [
+                    {"role": "system", "content": "You are a strict JSON API. Reply with ONLY a JSON object, no markdown, no explanation."},
+                    {"role": "user", "content": prompt},
+                ],
+                "max_tokens": 200,
+                "temperature": 0.2,
+            },
+            timeout=12,
+        )
+        resp.raise_for_status()
+        raw = resp.json()["choices"][0]["message"]["content"]
+        match = _JSON_RE.search(raw)
+        if not match:
+            return dict(FALLBACK)
+        parsed = json.loads(match.group(0))
+
+        return {
+            "structure": parsed.get("structure", "medium"),
+            "specificity": parsed.get("specificity", "medium"),
+            "relevance": parsed.get("relevance", "medium"),
+            "content_score": int(parsed.get("content_score", 70)),
+            "tip": parsed.get("tip", FALLBACK["tip"]),
+        }
+    except Exception:
+        return dict(FALLBACK)

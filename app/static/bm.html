@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Belajar BM — SpeakUp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<script src="/icons.js"></script>
+<script src="/bm-content.js"></script>
+<style>
+  /* theme picker reuses the mode-card surface, two-up for four themes */
+  .theme-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:18px; margin-top:28px; }
+  @media (max-width:820px){ .theme-grid{ grid-template-columns:1fr; } }
+
+  /* lesson rows — the whole row is a hear-the-word affordance */
+  .learn-row{
+    display:flex; align-items:flex-start; gap:14px; padding:14px 2px;
+    border-bottom:1px solid var(--rule); cursor:pointer;
+  }
+  .learn-row:last-child{ border-bottom:none; padding-bottom:4px; }
+  .learn-copy{ flex:1; min-width:0; }
+  .learn-term{ font-family:'Newsreader',Georgia,serif; font-size:1.22rem; color:var(--text); transition:color .15s ease; }
+  .learn-row:hover .learn-term{ color:var(--berry-2); }
+  .learn-en{ font-size:0.78rem; font-weight:600; color:var(--text-3); margin-left:9px; }
+  .learn-sub{ font-size:0.88rem; color:var(--text-2); line-height:1.5; margin-top:3px; }
+  .learn-sub svg{ width:11px; height:11px; vertical-align:-1px; margin-left:5px; color:var(--text-3); }
+  .learn-row:hover .learn-sub svg{ color:var(--berry); }
+  .btn-icon{ display:inline-flex; width:16px; height:16px; }
+  .btn-icon svg, [data-icon] svg{ width:100%; height:100%; }
+
+  /* quiz — colour and state only, no keyframes, nothing to reduce */
+  .quiz-cols{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
+  @media (max-width:640px){ .quiz-cols{ gap:8px; } }
+  .tile{
+    padding:14px 16px; border-radius:12px; text-align:left;
+    background:var(--surface); border:1px solid var(--rule-2);
+    font-family:inherit; font-size:0.92rem; font-weight:600; color:var(--text);
+    cursor:pointer; transition:border-color .15s ease, background .15s ease, color .15s ease;
+  }
+  .tile:disabled{ cursor:default; }
+  .tile.selected{ border-color:var(--berry); background:var(--berry-soft); color:var(--berry-2); }
+  .tile.done{ background:var(--good-soft); border-color:rgba(63,122,86,0.35); color:var(--good); }
+  .tile.miss{ background:var(--berry-soft); border-color:rgba(168,38,75,0.4); color:var(--bad); }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="brand"><span class="mark" data-icon="mic"></span> SpeakUp <small>Belajar BM</small></div>
+  <div class="navlinks">
+    <a class="navlink" href="/">← Practice</a>
+    <a class="navlink" href="/live.html">Speaking room →</a>
+    <button class="navlink active">Belajar BM</button>
+  </div>
+</nav>
+
+<!-- ============ THEME PICKER ============ -->
+<div class="page" id="bmHomeView">
+  <h1 class="h-hero">Belajar dulu, <em>bercakap</em> kemudian.</h1>
+  <p class="sub">Setiap tema beri awak kata kunci dan frasa berguna — dengar sebutan dalam suara Revolab, uji diri dengan kuiz padanan, kemudian terus masuk <b>latihan lisan</b> yang menyemak sama ada frasa itu benar-benar keluar dalam jawapan awak. Semua jawapan masuk lintasan band yang sama.</p>
+  <div class="theme-grid" id="themeGrid"></div>
+</div>
+
+<!-- ============ LESSON ============ -->
+<div class="page page-narrow hidden" id="bmLessonView">
+  <div class="spread" style="margin-bottom:18px;">
+    <button class="btn btn-ghost" id="lessonBack">← Semua tema</button>
+    <span class="muted" id="lessonMeta"></span>
+  </div>
+  <h1 class="h-section" style="font-size:1.7rem;" id="lessonTitle"></h1>
+  <p class="sub" style="margin-top:6px;" id="lessonSub"></p>
+
+  <div class="card" style="margin-top:22px;">
+    <div class="section-head">
+      <span class="section-title">Kata kunci</span>
+      <span class="muted">klik perkataan untuk dengar · klik ayat untuk dengar ayat</span>
+    </div>
+    <div id="kataRows"></div>
+  </div>
+
+  <div class="card" style="margin-top:18px;">
+    <div class="section-head">
+      <span class="section-title">Frasa berguna</span>
+      <span class="muted">frasa yang menaikkan mutu jawapan lisan</span>
+    </div>
+    <div id="frasaRows"></div>
+  </div>
+
+  <div class="row" style="margin-top:22px;">
+    <button class="btn" id="quizBtn"><span class="btn-icon" data-icon="clipboard"></span> Uji pemahaman</button>
+    <button class="btn btn-primary" id="lisanBtn"><span class="btn-icon" data-icon="mic"></span> Latihan lisan →</button>
+  </div>
+</div>
+
+<!-- ============ QUIZ ============ -->
+<div class="page page-narrow hidden" id="bmQuizView">
+  <div class="spread" style="margin-bottom:18px;">
+    <button class="btn btn-ghost" id="quizBack">← Semula ke pelajaran</button>
+    <span class="muted" id="quizCount"></span>
+  </div>
+  <h1 class="h-section" style="font-size:1.45rem;">Kuiz padanan</h1>
+  <p class="sub" style="margin-top:6px;">Padankan setiap frasa dengan maksudnya — klik satu frasa, kemudian klik maksudnya.</p>
+  <div class="quiz-cols" id="quizCols"></div>
+  <div class="callout callout-coach hidden" style="margin-top:22px;" id="quizDone"></div>
+</div>
+
+<audio id="bmPlayer" class="hidden"></audio>
+
+<script>
+const $ = id => document.getElementById(id);
+const bmPlayer = $('bmPlayer');
+let bmTheme = null;
+
+/* ---------- progress (localStorage, fail-soft) ---------- */
+const BM_KEY = 'speakup_bm_progress';
+function bmProgress(){
+  try{ return JSON.parse(localStorage.getItem(BM_KEY)) || {}; }catch(e){ return {}; }
+}
+function bmSave(themeId, patch){
+  try{
+    const p = bmProgress();
+    p[themeId] = Object.assign({}, p[themeId], patch);
+    localStorage.setItem(BM_KEY, JSON.stringify(p));
+  }catch(e){}
+}
+
+/* ---------- audio ---------- */
+function say(text){
+  bmPlayer.src = `/api/speak?text=${encodeURIComponent(text)}&language=ms&persona=coach`;
+  bmPlayer.play();
+}
+
+/* ---------- views ---------- */
+function bmShow(view){
+  ['bmHomeView','bmLessonView','bmQuizView'].forEach(v=>$(v).classList.add('hidden'));
+  view.classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+
+/* ---------- theme picker ---------- */
+function renderThemes(){
+  $('themeGrid').innerHTML = BM_THEMES.map(t=>{
+    const p = bmProgress()[t.id] || {};
+    const chip = p.quizBest>=4 ? `<span class="chip high">${iconSvg('check')} Kuiz 4/4</span>`
+      : p.quizBest>0 ? `<span class="chip medium">Kuiz ${p.quizBest}/4</span>`
+      : p.lessonSeen ? `<span class="chip">Dipelajari</span>` : '';
+    return `<button class="mode-card" data-theme="${t.id}">
+      <span class="badge">Bahasa Malaysia</span>
+      <h2>${t.title}</h2>
+      <p>${t.en} — ${t.kata.length} kata kunci, ${t.frasa.length} frasa berguna, ${t.soalan.length} soalan lisan.</p>
+      <div class="chips">${chip}</div>
+    </button>`;
+  }).join('');
+}
+$('themeGrid').onclick = e=>{
+  const card = e.target.closest('[data-theme]');
+  if(!card) return;
+  openLesson(BM_THEMES.find(t=>t.id===card.dataset.theme));
+};
+
+/* ---------- lesson ---------- */
+function openLesson(t){
+  bmTheme = t;
+  bmSave(t.id, { lessonSeen:true });
+  $('lessonTitle').textContent = t.title;
+  $('lessonSub').textContent = `${t.en} — dengar setiap perkataan, kemudian bawa frasa ini masuk ke latihan lisan.`;
+  $('lessonMeta').textContent = `${t.kata.length} kata · ${t.frasa.length} frasa`;
+  $('kataRows').innerHTML = t.kata.map(k=>`
+    <div class="learn-row">
+      <div class="learn-copy">
+        <div class="learn-term">${k.bm}<span class="learn-en">${k.en}</span></div>
+        <div class="learn-sub" data-say="${k.ayat.replace(/"/g,'&quot;')}">${k.ayat}${iconSvg('volume')}</div>
+      </div>
+      <button class="btn-hear" data-say="${k.bm.replace(/"/g,'&quot;')}" aria-label="Dengar: ${k.bm}">${iconSvg('volume')}</button>
+    </div>`).join('');
+  $('frasaRows').innerHTML = t.frasa.map(f=>`
+    <div class="learn-row">
+      <div class="learn-copy">
+        <div class="learn-term">${f.bm}<span class="learn-en">${f.en}</span></div>
+        <div class="learn-sub">${f.bila}</div>
+      </div>
+      <button class="btn-hear" data-say="${f.bm.replace(/"/g,'&quot;')}" aria-label="Dengar: ${f.bm}">${iconSvg('volume')}</button>
+    </div>`).join('');
+  bmShow($('bmLessonView'));
+  renderThemes(); // refresh progress chips for the picker behind
+}
+['kataRows','frasaRows'].forEach(id=>{
+  $(id).addEventListener('click', e=>{
+    const hear = e.target.closest('[data-say]');
+    if(!hear) return;
+    say(hear.dataset.say);
+  });
+});
+$('lessonBack').onclick = ()=>{ renderThemes(); bmShow($('bmHomeView')); };
+$('quizBtn').onclick = ()=>openQuiz();
+$('lisanBtn').onclick = ()=>{ window.location.href = `/?mode=bm_lisan&theme=${bmTheme.id}`; };
+
+/* ---------- quiz: click-click matching ---------- */
+let quizSel = null, quizDone = 0, quizTries = 0;
+function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
+function openQuiz(){
+  quizSel = null; quizDone = 0; quizTries = 0;
+  $('quizDone').classList.add('hidden');
+  const left = shuffle(bmTheme.frasa.map((f,i)=>({ label:f.bm, i })));
+  const right = shuffle(bmTheme.frasa.map((f,i)=>({ label:f.en, i })));
+  $('quizCols').innerHTML =
+    left.map(x=>`<button class="tile" data-side="bm" data-i="${x.i}">${x.label}</button>`).join('') +
+    right.map(x=>`<button class="tile" data-side="en" data-i="${x.i}">${x.label}</button>`).join('');
+  updateQuizCount();
+  bmShow($('bmQuizView'));
+}
+function updateQuizCount(){
+  $('quizCount').textContent = `${quizDone}/${bmTheme.frasa.length} padanan · ${quizTries} cubaan`;
+}
+$('quizCols').onclick = e=>{
+  const tile = e.target.closest('.tile');
+  if(!tile || tile.classList.contains('done')) return;
+  if(quizSel === tile){ tile.classList.remove('selected'); quizSel = null; return; }
+  if(!quizSel){ quizSel = tile; tile.classList.add('selected'); return; }
+  // second pick resolves the pair
+  quizTries++;
+  const a = quizSel, b = tile;
+  if(a.dataset.i === b.dataset.i){
+    a.classList.remove('selected'); b.classList.add('done'); a.classList.add('done');
+    a.disabled = true; b.disabled = true;
+    quizDone++; quizSel = null;
+    updateQuizCount();
+    if(quizDone === bmTheme.frasa.length) finishQuiz();
+  }else{
+    b.classList.add('miss');
+    const missTile = b;
+    setTimeout(()=>{ missTile.classList.remove('miss'); }, 600);
+    a.classList.remove('selected'); quizSel = null;
+    updateQuizCount();
+  }
+};
+function finishQuiz(){
+  const misses = quizTries - bmTheme.frasa.length;
+  const best = Math.max(0, bmTheme.frasa.length - misses);
+  const prev = (bmProgress()[bmTheme.id] || {}).quizBest || 0;
+  bmSave(bmTheme.id, { quizBest: Math.max(prev, best) });
+  renderThemes();
+  $('quizDone').classList.remove('hidden');
+  $('quizDone').innerHTML = `
+    <div class="section-title" style="margin-bottom:8px;">${misses===0 ? 'Semua betul — sempurna!' : `Siap dalam ${quizTries} cubaan`}</div>
+    Frasa ini sudah sedia untuk digunakan. Dalam latihan lisan nanti, cuba masukkan frasa sasaran — kami akan semak yang mana benar-benar keluar.
+    <div class="row" style="margin-top:14px;">
+      <button class="btn btn-primary" id="quizLisan"><span class="btn-icon">${iconSvg('mic')}</span> Latihan lisan sekarang →</button>
+      <button class="btn btn-ghost" id="quizThemes">Tema lain</button>
+    </div>`;
+  $('quizLisan').onclick = ()=>{ window.location.href = `/?mode=bm_lisan&theme=${bmTheme.id}`; };
+  $('quizThemes').onclick = ()=>{ renderThemes(); bmShow($('bmHomeView')); };
+}
+$('quizBack').onclick = ()=>openLesson(bmTheme);
+
+hydrateIcons();
+renderThemes();
+</script>
+</body>
+</html>

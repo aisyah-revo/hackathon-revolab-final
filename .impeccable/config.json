@@ -1,0 +1,56 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-09-05T13:15:05.966Z",
+        "reason": "Body/UI workhorse face on an Operate surface, not the display face (Newsreader is); matches skill's own Operate-surface carve-out"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "app/static/app.css"
+        ],
+        "createdAt": "2026-09-05T13:15:05.973Z",
+        "reason": "Functional data encoding: the hatched diagonal marks a real hesitation-pause gap on the speech timeline (from Revolab STT diarization timestamps), not decorative texture"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "app/static/*"
+        ],
+        "createdAt": "2026-09-05T13:16:25.203Z",
+        "reason": "Functional data encoding: the hatched diagonal marks a real hesitation-pause gap on the speech timeline (from Revolab STT diarization timestamps), defined once in the shared app.css and reported against every page that loads it — not decorative texture"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "deck/deck.html"
+        ],
+        "createdAt": "2026-09-05T14:01:00.595Z"
+      },
+      {
+        "rule": "all-caps-body",
+        "value": "*",
+        "files": [
+          "deck/deck.html"
+        ],
+        "createdAt": "2026-09-05T14:01:00.607Z"
+      },
+      {
+        "rule": "radial-spotlight-glow",
+        "value": "*",
+        "files": [
+          "deck/deck.html"
+        ],
+        "createdAt": "2026-09-05T14:01:00.616Z"
+      }
+    ]
+  }
+}
