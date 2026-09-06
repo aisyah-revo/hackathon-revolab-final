@@ -1,9 +1,9 @@
-"""Render the SpeakUp deck to PDF + verification screenshots (1-based slide numbers)."""
+"""Render the Residuals deck to PDF + verification screenshots (1-based slide numbers)."""
 import sys
 from playwright.sync_api import sync_playwright
 
 DECK = "file:///mnt/data/users/jupyter/hackathon-revolab-final/deck/deck.html"
-OUT_PDF = "/mnt/data/users/jupyter/hackathon-revolab-final/deck/Revolites-Hackathon-SpeakUp-Deck.pdf"
+OUT_PDF = "/mnt/data/users/jupyter/hackathon-revolab-final/deck/Revolites-Hackathon-Residuals-Deck.pdf"
 SHOT_DIR = "/mnt/data/users/jupyter/hackathon-revolab-final/deck/assets"
 SLIDES = [int(s) for s in sys.argv[1:]] or list(range(1, 11))  # default: every slide
 

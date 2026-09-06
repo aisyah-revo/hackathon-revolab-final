@@ -22,8 +22,9 @@ from .conversation import generate_followup, generate_session_summary
 from .history import get_history, record_attempt
 from .discussion import TABLE_TOPICS, meeting_brief, topic_for
 from .prompts import LANGUAGE_NAMES, PERSONAS, PROMPTS
+from .speech_analysis import SpeechAnalysisError, analyze_from_url
 
-app = FastAPI(title="Revolab Speaking Coach")
+app = FastAPI(title="Residuals — Revolab Speaking Coach")
 
 logger = logging.getLogger("speakup")
 
@@ -291,6 +292,21 @@ async def api_practice(
         "detected_language": detected_language,
         "switched_correctly": switched_correctly,
     }
+
+
+@app.post("/api/analyze-speech")
+async def api_analyze_speech(url: str = Form(...), clip_seconds: int = Form(60)):
+    """Learn from a real speech: fetch the opening clip of a YouTube video,
+    transcribe it with Revolab STT, and measure it with the same delivery
+    analytics used everywhere else — never the original audio/video, only
+    the derived transcript and numbers leave this call."""
+    try:
+        return analyze_from_url(url, clip_seconds=clip_seconds)
+    except SpeechAnalysisError as e:
+        raise HTTPException(400, str(e))
+    except Exception:
+        logger.exception("/api/analyze-speech failed for url=%s", url)
+        raise HTTPException(502, "Could not analyze that speech right now. Try again in a moment.")
 
 
 @app.get("/api/history")

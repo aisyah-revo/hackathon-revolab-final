@@ -47,12 +47,13 @@ with sync_playwright() as p:
         realHistory: document.getElementById('progressMeta').textContent,
       };
     }""")
-    ok("Learn the words" in a["sub"] and "club night" in a["sub"], "A: sub is the journey line")
-    ok(a["featCards"] == 1 and a["featIsLive"], "A: first grid = the club night room alone")
+    ok("Drill the delivery" in a["sub"] and "The Podium" in a["sub"], "A: sub is the journey line")
+    ok(a["featCards"] == 1 and a["featIsLive"], "A: first grid = The Podium room alone")
     ok(a["progressBetween"], "A: progress card sits between room and drills")
     ok("Build what the room measures" in a["drillsHead"], "A: drills section labelled")
-    ok(a["cards"] == ["session", "codeswitch", "bm_lesson", "practice"], f"A: drills order {a['cards']}")
-    ok(a["warmW"] > a["sessW"] * 2, f"A: warm-up spans full row ({a['warmW']} vs {a['sessW']})")
+    ok(a["cards"] == ["session", "codeswitch", "bm_lisan", "practice", "speech_analysis"],
+       f"A: drills order {a['cards']}")
+    ok(a["warmW"] > a["sessW"] * 2, f"A: warm-up + speech-analysis span full rows ({a['warmW']} vs {a['sessW']})")
     ok(a["progressVisible"] and a["hintHidden"], "A: real history -> card shown, hint hidden")
     ok(a["focusText"] == "(hidden)" or a["focusText"].startswith("Focus area:"),
        f"A: focus row consistent with real data ({a['focusText']!r}; {a['realHistory']})")

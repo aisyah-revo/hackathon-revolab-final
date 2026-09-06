@@ -54,7 +54,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     a = pg.evaluate("""() => ({
       brand: document.querySelector('.brand small').textContent,
-      navClub: !!document.querySelector('.navlink.active') && document.querySelector('.navlink.active').textContent==='Speaking club',
+      navClub: !!document.querySelector('.navlink.active') && document.querySelector('.navlink.active').textContent==='The Podium',
       noModePills: !document.getElementById('modePills'),
       noPersonaPills: !document.getElementById('personaPills'),
       langPills: document.getElementById('langPills').children.length,
@@ -66,10 +66,15 @@ with sync_playwright() as p:
       reportFn: typeof renderMeetingReport,
       stopLabel: document.getElementById('stopBtn').textContent.trim(),
       title: document.querySelector('h1.h-section').textContent,
+      pageTitle: document.title,
+      eyebrow: document.querySelector('.badge').textContent,
     })""")
-    ok(a["brand"] == "Speaking club", f"A: brand says Speaking club ({a['brand']!r})")
-    ok("Malam Kelab" in a["title"], f"A: page titled club night ({a['title']!r})")
-    ok(a["navClub"], "A: active nav is Speaking club")
+    ok(a["brand"] == "The Podium", f"A: brand says The Podium ({a['brand']!r})")
+    ok("Malam Kelab" not in a["pageTitle"] and "Club Night" not in a["pageTitle"] and "The Podium" in a["pageTitle"],
+       f"A: browser tab title names The Podium, no leftover BM/gloss ({a['pageTitle']!r})")
+    ok("The Podium" in a["eyebrow"], f"A: The Podium kept as a badge, not the headline ({a['eyebrow']!r})")
+    ok("Table Topics speaker" in a["title"], f"A: headline puts the learner on the programme ({a['title']!r})")
+    ok(a["navClub"], "A: active nav is The Podium")
     ok(a["noModePills"] and a["noPersonaPills"], "A: interview-coach mode + persona pills removed")
     ok(a["langPills"] == 2, f"A: language pills only ({a['langPills']})")
     ok("malay" in a["activeLang"].lower(), f"A: Bahasa Malaysia is the default language ({a['activeLang']!r})")

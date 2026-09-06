@@ -1,4 +1,4 @@
-/* SpeakUp hand-drawn line icon set — shared by the practice app and the live room.
+/* Residuals hand-drawn line icon set — shared by the practice app and the live room.
    Drawn, not generated: asymmetric arcs, circles that don't quite close as
    perfect circles, endpoints that wobble off the ideal vertex. Single stroke,
    single weight, no emoji, no icon-font dependency. */

@@ -10,22 +10,22 @@ web
 
 Malaysians who need to speak well in **either or both of the country's languages** — SPM and MUET candidates (BM oral work; MUET's speaking paper), graduates facing civil-service interviews conducted in BM, and professionals who present in BM or English. Primary named persona: a solo learner practising alone at home, most often in the evening, on a laptop.
 
-The specific job the flagship surface solves: **a real speaking-club meeting is structurally impossible to rehearse alone** — you need a host to run the agenda, an audience to be accountable to, and role players who report back on exactly how you did. Toastmasters proved people will pay dues and give up a Tuesday evening for exactly this; SpeakUp makes it a room you can open at 2am, in BM or English.
+The specific job the flagship surface solves: **a real speaking-club meeting is structurally impossible to rehearse alone** — you need a host to run the agenda, an audience to be accountable to, and role players who report back on exactly how you did. Toastmasters proved people will pay dues and give up a Tuesday evening for exactly this; Residuals makes it a room you can open at 2am, in BM or English.
 
 ## Product Purpose
 
-SpeakUp is a **Toastmasters-style speaking club on demand, in both of Malaysia's languages**. It has the club's real ingredients — Belajar BM (learning the words), Malam Kelab (a live club meeting: a Toastmaster of the Evening, a Table Topic, role reports), and Laporan (an evaluation after every pass: pace, fillers, hesitation pauses, clarity, content) — without the scheduling. The flagship mode is a live club-night room simulation: Aiman opens the meeting and hands you tonight's Table Topic, you speak in passes with his bridges in between, and when you finish, Wei Ling (Ah-Counter) and Ravi (Evaluator) report on exactly what you said — every number grounded in what Revolab STT actually measured.
+Residuals is a **speaking coach, not a language-lesson app** — a Toastmasters-style speaking club on demand, in both of Malaysia's languages. It has the club's real ingredients — Latihan (solo speech drills), The Podium (a live club meeting: a Toastmaster of the Evening, a Table Topic, role reports), and Laporan (an evaluation after every pass: pace, fillers, hesitation pauses, clarity, content) — without the scheduling. The flagship mode is a live room simulation: Aiman opens the meeting and hands you tonight's Table Topic, you speak in passes with his bridges in between, and when you finish, Wei Ling (Ah-Counter) and Ravi (Evaluator) report on exactly what you said — every number grounded in what Revolab STT actually measured.
 
 Success = a learner walks away from a meeting with a specific, evidenced thing to fix next time (not a vague "good job"), and comes back for the next meeting.
 
 ## Positioning
 
-Existing speaking-practice tools (ELSA, Speak, Pingo-style apps) are 1-on-1 tutor bots; Toastmasters clubs are English-only in Malaysia and scheduled. SpeakUp's mechanism a neighboring product can't casually copy: **one live voice session that runs a real club meeting's agenda** — a host who opens and bridges, and two role players (Ah-Counter, Evaluator) who report back — each with a separate Revolab voice, a separate role, and their own turn in the meeting, built by wrapping Revolab STT/TTS as custom LiveKit plugins and rotating the TTS voice per role. Delivery feedback is grounded in real signal, not vibes: hesitation pauses are recovered from Revolab STT's diarization timestamps and drawn on an actual timeline, not asserted from a prompt; content is scored cumulatively across every pass of the same Table Topic, the way a real Evaluator listens. And it is genuinely bilingual — BM and English are first-class in the same room, not a settings flag bolted on.
+Existing speaking-practice tools (ELSA, Speak, Pingo-style apps) are 1-on-1 tutor bots; Toastmasters clubs are English-only in Malaysia and scheduled. Residuals' mechanism a neighboring product can't casually copy: **one live voice session that runs a real club meeting's agenda** — a host who opens and bridges, and two role players (Ah-Counter, Evaluator) who report back — each with a separate Revolab voice, a separate role, and their own turn in the meeting, built by wrapping Revolab STT/TTS as custom LiveKit plugins and rotating the TTS voice per role. Delivery feedback is grounded in real signal, not vibes: hesitation pauses are recovered from Revolab STT's diarization timestamps and drawn on an actual timeline, not asserted from a prompt; content is scored cumulatively across every pass of the same Table Topic, the way a real Evaluator listens. And it is genuinely bilingual — BM and English are first-class in the same room, not a settings flag bolted on.
 
 ## Operating Context
 
 - Built and submitted for the internal **Revolites Hackathon 2026** (Revolab Sdn Bhd) — solo entry, deadline 6 Sep 2026 11:59pm MYT. Judged on business impact, technical feasibility, user experience, and alignment to objective.
-- Four surfaces, one loop: Belajar BM lessons (`/bm.html`), solo practice (`/?mode=practice`), Malam Kelab — club night (`/live.html`), and the report/trajectory that closes the loop.
+- One identity, one loop: solo speech drills (`/?mode=practice`, plus Mock Interview, Code-Switch Challenge, and the Malay signposting drill), The Podium (`/live.html`), and the report/trajectory that closes the loop. Every surface is the user's own spoken voice, measured by Revolab STT — no vocabulary flashcards or click-through quizzes.
 - Sessions run live with no login, but every scored pass persists to SQLite (`app/history.py`) and draws the trajectory on the home page — there is no account system yet, history is per-browser-installation.
 - Runs locally for the demo: FastAPI app + a local vLLM (own GPU) + a separate LiveKit agent worker process, all three must be running.
 - Must be demoed as a **working product**, not a mockup, and requires a mandatory screen recording of a real session.
@@ -44,7 +44,7 @@ Existing speaking-practice tools (ELSA, Speak, Pingo-style apps) are 1-on-1 tuto
 
 ## Brand Commitments
 
-- Product name: **SpeakUp**.
+- Product name: **Residuals**.
 - Two coaching personas with fixed, deliberately opposite tones: **Coach Maya** (warm, patient, genuinely helpful) and **Mr. Rahman** (condescending, sarcastic, hard to impress) — the contrast is an intentional product feature, not a bug to soften.
 - The club's three roles have fixed characters that must be preserved across any redesign: **Aiman** — Toastmaster of the Evening, a warm, polished emcee who opens the meeting and hands the floor over; **Wei Ling** — Ah-Counter, precise and a little playful, reports the exact counts; **Ravi** — Evaluator, a proper Toastmasters evaluator who commends, recommends, and challenges. The human user is always tonight's Table Topics speaker.
 - **Bilingual by design**: BM and English are equal citizens — same rooms, same voices, same metrics. Positioning copy must never frame English (or BM) as an afterthought.
@@ -52,18 +52,19 @@ Existing speaking-practice tools (ELSA, Speak, Pingo-style apps) are 1-on-1 tuto
 
 ## Evidence on Hand
 
-- Working local demo (FastAPI app on port 8123 + local vLLM on 8850 + LiveKit agent worker), verified end-to-end via Playwright: home → practice drill → analysis report, and a real Malam Kelab meeting with real Malay TTS speech fed in as the fake microphone, transcribed by Revolab STT, scored, and reported on by all three roles.
+- Working local demo (FastAPI app on port 8123 + local vLLM on 8850 + LiveKit agent worker), verified end-to-end via Playwright: home → practice drill → analysis report, and a real meeting at The Podium with real Malay TTS speech fed in as the fake microphone, transcribed by Revolab STT, scored, and reported on by all three roles.
 - Real captured API payloads (transcript + diarized segments, and a genuine two-pass meeting report — band B2, delivery 100, content 58) used to verify the hesitation-timeline visualization and the meeting report, not synthetic mock data.
-- Slide deck: `deck/Revolites-Hackathon-SpeakUp-Deck.pdf`.
+- Slide deck: `deck/Revolites-Hackathon-Residuals-Deck.pdf`.
 - No user testimonials, case studies, or usage data exist yet — do not fabricate any.
 
 ## Product Principles
 
 1. **Evidence over vibes.** Every metric shown (pace, pauses, clarity, filler count, content) must trace to a real signal from Revolab STT, never an invented or purely LLM-asserted number.
-2. **The club is the hero, not the chrome.** Malam Kelab is the one thing a learner cannot get anywhere else, at 2am, in either language; every surface should make that the obvious first thing to try.
-3. **Honest about estimates.** Level scores and AI feedback are framed as estimates/practice aids, never as official exam results.
-4. **Roles stay sharp.** Coach Maya and Mr. Rahman, and Aiman/Wei Ling/Ravi, keep their distinct characters — do not homogenize them for politeness.
-5. **Never hard-fail on the optional LLM.** Content scoring, hosting, and bridges must degrade gracefully to deterministic behavior — the meeting keeps running and the report keeps being real either way.
+2. **Speech only.** Every surface is built around the user's own spoken voice, transcribed and scored by Revolab STT. A feature that doesn't put the user's voice through STT — a vocabulary flashcard, a click-based quiz — doesn't belong in the product, no matter how useful it might be as language content; that's a different app.
+3. **The club is the hero, not the chrome.** The Podium is the one thing a learner cannot get anywhere else, at 2am, in either language; every surface should make that the obvious first thing to try.
+4. **Honest about estimates.** Level scores and AI feedback are framed as estimates/practice aids, never as official exam results.
+5. **Roles stay sharp.** Coach Maya and Mr. Rahman, and Aiman/Wei Ling/Ravi, keep their distinct characters — do not homogenize them for politeness.
+6. **Never hard-fail on the optional LLM.** Content scoring, hosting, and bridges must degrade gracefully to deterministic behavior — the meeting keeps running and the report keeps being real either way.
 
 ## Accessibility & Inclusion
 

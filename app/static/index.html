@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SpeakUp — speak better Bahasa Malaysia</title>
+<title>Residuals — improve your public speaking</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -72,6 +72,9 @@
   .report-table tr:last-child td{ border-bottom:none; }
   .qcell{ max-width:300px; color:var(--text-2); }
   .table-scroll{ overflow-x:auto; }
+  .notes-list{ display:flex; flex-direction:column; gap:10px; }
+  .notes-list p{ margin:0; font-size:0.95rem; line-height:1.6; font-weight:500; color:var(--text); }
+  .notes-list p::before{ content:'—'; color:var(--berry); font-weight:650; margin-right:9px; }
 
   .lang-badge{ display:inline-flex; align-items:center; gap:3px; font-size:0.8em; }
   .lang-badge svg{ width:12px; height:12px; }
@@ -104,6 +107,8 @@
   .mode-card.warmup h2{ font-size:1.05rem; }
   .mode-card.warmup p{ font-size:0.88rem; }
   .warm-copy{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .mode-card.wide{ grid-column:1/-1; flex-direction:row; align-items:center; gap:16px; padding:20px 24px; }
+  .mode-card.wide .icon{ width:28px; height:28px; flex-shrink:0; }
   .home-focus{
     display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
     margin-top:18px; padding-top:16px; border-top:1px solid var(--rule);
@@ -128,19 +133,18 @@
 
 <nav class="topnav">
   <div class="brand">
-    <span class="mark" data-icon="mic"></span> SpeakUp <small>by Revolab</small>
+    <span class="mark" data-icon="mic"></span> Residuals <small>by Revolab</small>
   </div>
   <div class="navlinks">
     <button class="navlink active" id="navHome">Practice</button>
-    <a class="navlink" href="/bm.html">Belajar BM</a>
-    <a class="navlink" href="/live.html">Speaking club →</a>
+    <a class="navlink" href="/live.html">The Podium →</a>
   </div>
 </nav>
 
 <!-- ============ HOME ============ -->
 <div class="page" id="homeView">
   <h1 class="h-hero">Practice speaking <em>out loud</em>,<br>and find out exactly what to fix.</h1>
-  <p class="sub">Learn the words, drill the delivery, then stand up at club night — every answer you give is measured on pace, fillers, hesitation and clarity, and feeds one trajectory. Built on Revolab's Malaysian speech models.</p>
+  <p class="sub">Drill the delivery — pace, fillers, hesitation, clarity — then stand up at The Podium and prove it live. Every answer you give is measured, and feeds one trajectory. Built on Revolab's Malaysian speech models.</p>
 
   <p class="baseline-hint hidden" id="baselineHint">New here? <button class="hint-btn" id="baselineBtn">Start with a 60-second baseline →</button></p>
 
@@ -150,7 +154,7 @@
         <div class="feat-copy">
           <span class="badge">Flagship · Live · BM &amp; EN</span>
           <div class="icon" data-icon="cap"></div>
-          <h2>Malam Kelab — Club Night</h2>
+          <h2>The Podium</h2>
           <p>The Toastmasters meeting that fits in your browser. Aiman hosts and calls you to the floor with a Table Topic; speak for 1–2 minutes and the meeting reports back — Wei Ling's Ah-Counter counts, Ravi evaluates, all in their own Revolab voices.</p>
           <span class="feat-cta">Join the meeting →</span>
         </div>
@@ -200,11 +204,11 @@
       <p>The interviewer alternates English and Bahasa Malaysia. We detect which language you actually answered in.</p>
     </button>
 
-    <button class="mode-card" data-mode="bm_lesson">
+    <button class="mode-card" data-mode="bm_lisan">
       <span class="badge">Bahasa Malaysia</span>
       <div class="icon" data-icon="spark"></div>
-      <h2>Belajar BM</h2>
-      <p>Themed vocabulary and phrases you can click to hear in a Malaysian voice, a quick matching quiz, then Latihan Lisan — speaking practice that checks you actually used the phrases.</p>
+      <h2>Signpost Your Answer</h2>
+      <p>Answer a Malay opinion question out loud and see whether you signposted your argument — "pada pendapat saya", "sebagai contoh" — checked against what you actually said.</p>
     </button>
 
     <button class="mode-card warmup" data-mode="practice">
@@ -212,6 +216,14 @@
       <div class="warm-copy">
         <h2>Free practice</h2>
         <p>Warm-up — one question at a time, no structure. Good for a 60-second baseline or drilling a single weak spot.</p>
+      </div>
+    </button>
+
+    <button class="mode-card wide" data-mode="speech_analysis">
+      <div class="icon" data-icon="spark"></div>
+      <div class="warm-copy">
+        <h2>Learn from a real speech</h2>
+        <p>Paste a YouTube link of a speech — see exactly how they spoke (pace, pauses, clarity), then try matching it yourself.</p>
       </div>
     </button>
   </div>
@@ -365,6 +377,65 @@
   </div>
 </div>
 
+<!-- ============ LEARN FROM A SPEECH ============ -->
+<div class="page page-narrow hidden" id="speechView">
+  <div class="spread" style="margin-bottom:20px;">
+    <button class="btn btn-ghost" id="speechBack">← Back</button>
+  </div>
+
+  <h1 class="h-hero" style="font-size:2rem;">Learn from a real speech</h1>
+  <p class="sub">Paste a YouTube link — see exactly how they spoke, measured the same way every answer here is measured, then try matching it yourself.</p>
+
+  <div class="card" id="speechInputCard" style="margin-top:22px;">
+    <div class="section-head"><span class="section-title">Paste a link</span></div>
+    <div class="row" style="margin-top:6px;">
+      <input type="text" id="speechUrl" placeholder="https://www.youtube.com/watch?v=…"
+        style="flex:1; min-width:220px; padding:12px 14px; border-radius:10px; border:1px solid var(--rule); background:var(--surface); font-family:inherit; font-size:0.95rem; color:var(--text);">
+      <button class="btn btn-primary" id="speechAnalyzeBtn"><span class="btn-icon" data-icon="spark"></span> Analyze</button>
+    </div>
+    <p class="muted" id="speechStatus" style="margin-top:10px;">We measure the first 60 seconds — pace, filler words, pauses, clarity. The audio is discarded right after; only the numbers and transcript stay.</p>
+  </div>
+
+  <div class="stack hidden" id="speechReport" style="margin-top:20px;">
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title" id="speechTitle">Speech analysis</span>
+        <span class="muted" id="speechMeta"></span>
+      </div>
+      <div class="metric-grid" id="speechMetricGrid"></div>
+      <div class="timeline" id="speechTimeline" style="margin-top:18px;"></div>
+      <div class="tl-axis" id="speechTimelineAxis"></div>
+      <div class="tl-legend">
+        <span><i class="swatch" style="background:var(--berry)"></i> speaking</span>
+        <span><i class="swatch" style="background:rgba(168,38,75,0.4)"></i> hesitation pause (1.2s+)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head"><span class="section-title">What they said</span></div>
+      <div class="transcript" id="speechTranscript" style="font-weight:400;"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-head"><span class="section-title">Now try it yourself</span></div>
+      <p class="sub" style="margin-top:0;">Speak for a moment on the same topic — we'll measure your pace, fillers, pauses and clarity the same way.</p>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn btn-primary" id="mimicMicBtn"><span class="btn-icon" data-icon="mic"></span> Start speaking</button>
+      </div>
+      <p class="muted" id="mimicCaption" style="margin-top:10px;"></p>
+      <div class="metric-grid hidden" id="mimicMetricGrid" style="margin-top:18px;"></div>
+    </div>
+
+    <div class="card hidden" id="compareCard">
+      <div class="section-head"><span class="section-title">Them vs. you</span></div>
+      <div class="table-scroll">
+        <table class="report-table" id="compareTable"></table>
+      </div>
+      <div class="notes-list" id="compareTakeaway" style="margin-top:16px;"></div>
+    </div>
+  </div>
+</div>
+
 <audio id="promptPlayer" class="hidden"></audio>
 <audio id="feedbackPlayer" class="hidden"></audio>
 <audio id="replayPlayer" class="hidden"></audio>
@@ -394,7 +465,7 @@ const NEXT_ACTIONS={
 const FOCUS_LABELS={pacing:'pacing', fillers:'filler words', hesitation:'hesitation pauses', clarity:'clarity', content:'content'};
 
 const $ = id => document.getElementById(id);
-const homeView=$('homeView'), sessionView=$('sessionView'), reportView=$('reportView');
+const homeView=$('homeView'), sessionView=$('sessionView'), reportView=$('reportView'), speechView=$('speechView');
 const langPillsEl=$('langPills'), personaPillsEl=$('personaPills'), progressRow=$('progressRow');
 const questionText=$('questionText'), categoryChip=$('categoryChip'), langHint=$('langHint');
 const orbWrap=$('orbWrap'), micBtn=$('micBtn'), micCaption=$('micCaption');
@@ -416,17 +487,19 @@ function stopTalking(){ clearInterval(talkInterval); talkInterval=null; applyMou
   el.addEventListener('play',startTalking); el.addEventListener('pause',stopTalking); el.addEventListener('ended',stopTalking); });
 
 /* ---------- nav ---------- */
-function show(view){ [homeView,sessionView,reportView].forEach(v=>v.classList.add('hidden')); view.classList.remove('hidden'); window.scrollTo(0,0); }
+function show(view){ [homeView,sessionView,reportView,speechView].forEach(v=>v.classList.add('hidden')); view.classList.remove('hidden'); window.scrollTo(0,0); }
 document.querySelectorAll('.mode-card').forEach(card=>{
   card.onclick=()=>{ const m=card.dataset.mode;
     if(m==='muet_live'){ window.location.href='/live.html'; return; }
-    if(m==='bm_lesson'){ window.location.href='/bm.html'; return; }
+    if(m==='speech_analysis'){ show(speechView); return; }
+    if(m==='bm_lisan'){ show(sessionView); startMode(m, BM_THEMES[Math.floor(Math.random()*BM_THEMES.length)].id); return; }
     show(sessionView); startMode(m); };
 });
 const goHome=()=>{ show(homeView); loadHistory(); };
 $('backHome').onclick=goHome;
 $('reportHomeBtn').onclick=goHome;
 $('navHome').onclick=goHome;
+$('speechBack').onclick=goHome;
 $('baselineBtn').onclick=()=>{ show(sessionView); startMode('practice'); };
 
 /* ---------- setup ---------- */
@@ -771,9 +844,9 @@ function showReport(){
   if(weakest.s>=85){
     nextRow.classList.add('hidden');
   }else if(mode==='bm_lisan'){
-    nextRow.innerHTML=`<button class="btn btn-primary" id="nextThemeBtn"><span class="btn-icon">${iconSvg('spark')}</span> Belajar BM — tema lain →</button>`;
+    nextRow.innerHTML=`<button class="btn btn-primary" id="nextThemeBtn"><span class="btn-icon">${iconSvg('spark')}</span> Another Malay prompt →</button>`;
     nextRow.classList.remove('hidden');
-    $('nextThemeBtn').onclick=()=>{ window.location.href='/bm.html'; };
+    $('nextThemeBtn').onclick=()=>{ show(sessionView); startMode('bm_lisan', BM_THEMES[Math.floor(Math.random()*BM_THEMES.length)].id); };
   }else{
     const a=NEXT_ACTIONS[weakest.k];
     nextRow.innerHTML=`<button class="btn btn-primary" id="nextStepBtn">${a.label}</button>`;
@@ -884,6 +957,152 @@ function goalStats(attempts, goal){
 $('printReportBtn').onclick=()=>window.print();
 $('restartBtn').onclick=()=>{ show(sessionView); startMode(mode, bmThemeId); };
 
+/* ---------- learn from a speech ---------- */
+let lastSpeechAnalysis=null, lastMimicAnalysis=null;
+let mimicRecorder=null, mimicChunks=[], mimicStream=null;
+
+function renderTimelineInto(tlId,axisId,segments,duration){
+  const tl=$(tlId), axis=$(axisId);
+  tl.innerHTML=''; axis.innerHTML='';
+  if(!segments||!segments.length||!duration){ tl.innerHTML='<div class="metric-note" style="padding:18px">No timing data for this clip.</div>'; return; }
+  const pct=t=>Math.max(0,Math.min(100,(t/duration)*100));
+  segments.forEach(s=>{
+    const d=document.createElement('div'); d.className='tl-seg';
+    d.style.left=pct(s.start)+'%'; d.style.width=Math.max(pct(s.end)-pct(s.start),0.6)+'%';
+    d.title=s.text; tl.appendChild(d);
+  });
+  for(let i=1;i<segments.length;i++){
+    const gap=segments[i].start-segments[i-1].end;
+    if(gap>=1.2){
+      const g=document.createElement('div'); g.className='tl-gap';
+      g.style.left=pct(segments[i-1].end)+'%'; g.style.width=(pct(segments[i].start)-pct(segments[i-1].end))+'%';
+      tl.appendChild(g);
+      const lbl=document.createElement('div'); lbl.className='tl-gap-label';
+      lbl.style.left=pct(segments[i-1].end)+'%'; lbl.textContent=gap.toFixed(1)+'s';
+      tl.appendChild(lbl);
+    }
+  }
+  axis.innerHTML=`<span>0s</span><span>${(duration/2).toFixed(1)}s</span><span>${duration.toFixed(1)}s</span>`;
+}
+
+function deliveryMetricGrid(d){
+  const wpmClamped=Math.max(60,Math.min(220,d.wpm));
+  return metricCard({label:'Pace', value:d.wpm+' <span style="font-size:0.9rem;color:var(--text-3)">wpm</span>',
+      cls:d.pace_label==='good'?'good':'warn',
+      note:d.pace_label==='good'?'Comfortable to follow':(d.pace_label==='fast'?'Faster than ideal':'Slower than ideal'),
+      bench:{zoneStart:((110-60)/160)*100, zoneWidth:((160-110)/160)*100, marker:((wpmClamped-60)/160)*100, min:'60', idealLabel:'110–160 ideal', max:'220'}}) +
+    metricCard({label:'Filler words', value:d.filler_count, cls:d.filler_count===0?'good':(d.filler_count>=5?'bad':'warn'),
+      note:d.filler_count===0?'None — very clean':'“um”, “uh”, “like”'}) +
+    metricCard({label:'Pauses', value:d.pause_count, cls:d.pause_count===0?'good':(d.pause_count>=2?'bad':'warn'),
+      note:d.pause_count?`longest ${d.longest_pause_s}s of silence`:'No long silences'}) +
+    metricCard({label:'Clarity', value:d.clarity_pct+'%', cls:d.clarity_pct>=80?'good':(d.clarity_pct>=60?'warn':'bad'), note:'How cleanly it transcribed'});
+}
+
+function renderSpeechReport(d){
+  lastSpeechAnalysis=d;
+  $('speechStatus').textContent='';
+  $('speechTitle').textContent=d.title;
+  $('speechMeta').textContent=`${d.duration_s}s clip of ${d.source_duration_s?Math.round(d.source_duration_s/60)+' min':'?'} original · detected ${d.detected_language==='ms'?'Bahasa Malaysia':'English'}`;
+  $('speechMetricGrid').innerHTML=deliveryMetricGrid(d);
+  renderTimelineInto('speechTimeline','speechTimelineAxis', d.segments, d.duration_s);
+  $('speechTranscript').textContent = d.transcript || '(nothing recognised)';
+  $('speechReport').classList.remove('hidden');
+  $('compareCard').classList.add('hidden');
+  $('mimicMetricGrid').classList.add('hidden');
+  $('mimicCaption').textContent='';
+  $('mimicMicBtn').disabled=false;
+  $('mimicMicBtn').innerHTML='<span class="btn-icon" data-icon="mic"></span> Start speaking';
+  lastMimicAnalysis=null;
+}
+
+$('speechAnalyzeBtn').onclick=async()=>{
+  const url=$('speechUrl').value.trim();
+  if(!url){ $('speechStatus').textContent='Paste a YouTube link first.'; return; }
+  $('speechAnalyzeBtn').disabled=true;
+  $('speechStatus').textContent='Fetching and transcribing the speech… this can take up to a minute.';
+  $('speechReport').classList.add('hidden');
+  try{
+    const f=new FormData(); f.append('url',url); f.append('clip_seconds','60');
+    const res=await fetch('/api/analyze-speech',{method:'POST',body:f});
+    if(!res.ok){
+      let msg='Could not analyze that link.';
+      try{ msg=(await res.json()).detail||msg; }catch(e){}
+      throw new Error(msg);
+    }
+    renderSpeechReport(await res.json());
+  }catch(e){ $('speechStatus').textContent=e.message; }
+  $('speechAnalyzeBtn').disabled=false;
+};
+
+function renderMimicReport(d){
+  $('mimicMetricGrid').innerHTML=deliveryMetricGrid(d);
+  $('mimicMetricGrid').classList.remove('hidden');
+}
+
+function renderCompare(){
+  if(!lastSpeechAnalysis||!lastMimicAnalysis) return;
+  const s=lastSpeechAnalysis, m=lastMimicAnalysis;
+  const rows=[
+    ['Pace', s.wpm+' wpm', m.wpm+' wpm'],
+    ['Filler words', s.filler_count, m.filler_count],
+    ['Pauses', s.pause_count, m.pause_count],
+    ['Clarity', s.clarity_pct+'%', m.clarity_pct+'%'],
+  ];
+  $('compareTable').innerHTML = `<tr><th>Metric</th><th>Them</th><th>You</th></tr>`
+    + rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+  const notes=[];
+  const wpmDiff=m.wpm-s.wpm;
+  if(Math.abs(wpmDiff)>=20) notes.push(wpmDiff>0
+    ? `You spoke ${wpmDiff} wpm faster than them — try slowing down to match their control.`
+    : `You spoke ${Math.abs(wpmDiff)} wpm slower than them — a bit more energy would close the gap.`);
+  if(m.filler_count>s.filler_count) notes.push(`They used ${s.filler_count} filler word${s.filler_count===1?'':'s'} to your ${m.filler_count} — notice how comfortable they are with silence instead.`);
+  if(m.pause_count<s.pause_count) notes.push(`They paused ${s.pause_count} time${s.pause_count===1?'':'s'} deliberately; you paused ${m.pause_count} — a practiced pause reads as confidence, not hesitation.`);
+  if(!notes.length) notes.push('Your delivery numbers are close to theirs on every measure — a strong match.');
+  $('compareTakeaway').innerHTML = notes.map(t=>`<p>${t}</p>`).join('');
+  $('compareCard').classList.remove('hidden');
+}
+
+async function submitMimicAttempt(blob){
+  const f=new FormData();
+  f.append('audio',blob,'attempt.webm');
+  f.append('question', lastSpeechAnalysis ? `Speak about the same topic as: ${lastSpeechAnalysis.title}` : 'Speak on any topic');
+  f.append('category','Speech mimic');
+  f.append('mode','speech_mimic');
+  f.append('language', (lastSpeechAnalysis && lastSpeechAnalysis.detected_language) || currentLanguage);
+  f.append('persona',currentPersona);
+  try{
+    const res=await fetch('/api/practice',{method:'POST',body:f});
+    if(!res.ok) throw new Error('failed');
+    lastMimicAnalysis=await res.json();
+    renderMimicReport(lastMimicAnalysis);
+    renderCompare();
+    $('mimicCaption').textContent='';
+  }catch(e){ $('mimicCaption').textContent='Something went wrong analysing that — try again.'; }
+  $('mimicMicBtn').disabled=false;
+  $('mimicMicBtn').innerHTML='<span class="btn-icon" data-icon="mic"></span> Try again';
+}
+
+$('mimicMicBtn').onclick=async()=>{
+  if(mimicRecorder&&mimicRecorder.state==='recording'){ mimicRecorder.stop(); return; }
+  try{
+    mimicStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mimicChunks=[];
+    mimicRecorder=new MediaRecorder(mimicStream);
+    mimicRecorder.ondataavailable=e=>{ if(e.data.size>0) mimicChunks.push(e.data); };
+    mimicRecorder.onstop=()=>{
+      mimicStream.getTracks().forEach(t=>t.stop());
+      $('mimicCaption').textContent='Analysing your attempt…';
+      $('mimicMicBtn').disabled=true;
+      const blob=new Blob(mimicChunks,{type:'audio/webm'});
+      submitMimicAttempt(blob);
+    };
+    mimicRecorder.start();
+    $('mimicMicBtn').innerHTML='<span class="btn-icon" data-icon="mic"></span> Stop';
+    $('mimicCaption').textContent="Listening — tap Stop when you're done.";
+  }catch(e){ $('mimicCaption').textContent='Microphone access denied or unavailable.'; }
+};
+
 hydrateIcons();
 loadHistory();
 Promise.all([loadLanguages(),loadPersonas()]).then(()=>{
@@ -891,7 +1110,7 @@ Promise.all([loadLanguages(),loadPersonas()]).then(()=>{
   const m=params.get('mode');
   if(m){
     // deep links: the exam report's drill buttons land here as /?mode=practice|session|codeswitch,
-    // Belajar BM as /?mode=bm_lisan&theme=<id>
+    // the signposting drill as /?mode=bm_lisan&theme=<id>
     show(sessionView);
     startMode(m, params.get('theme'));
   }

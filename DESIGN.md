@@ -1,6 +1,6 @@
 ---
-name: SpeakUp
-description: A MUET Speaking exam trainer that reads as a kept practice notebook — warm cream stock, deep plum ink, one committed berry accent.
+name: Residuals
+description: A speaking coach that reads as a kept practice notebook — warm cream stock, deep plum ink, one committed berry accent.
 colors:
   paper: "#FBF3EC"
   paper-deep: "#F6E9DE"
@@ -116,13 +116,13 @@ components:
     padding: "16px 18px"
 ---
 
-# Design System: SpeakUp
+# Design System: Residuals
 
 ## Overview
 
 **Creative North Star: "The Kept Practice Notebook"**
 
-SpeakUp's app surfaces are Operate surfaces, and they look like a notebook a serious student actually keeps open on their desk: warm cream stock, deep plum ink, hairline rules, and index cards that sit flat on the paper. The serif (Newsreader) is the human voice in the room — it speaks the headlines, the exam questions, the candidate names, and every score. Inter is the machinery underneath — body copy, buttons, controls, and data labels. Nothing glows neon, nothing floats on glass, and no card grid repeats the same icon-heading-text triple.
+Residuals' app surfaces are Operate surfaces, and they look like a notebook a serious student actually keeps open on their desk: warm cream stock, deep plum ink, hairline rules, and index cards that sit flat on the paper. The serif (Newsreader) is the human voice in the room — it speaks the headlines, the exam questions, the candidate names, and every score. Inter is the machinery underneath — body copy, buttons, controls, and data labels. Nothing glows neon, nothing floats on glass, and no card grid repeats the same icon-heading-text triple.
 
 Exactly one saturated accent exists: a committed berry that carries real weight — the primary button, the active control state, the band ring, the speaking segments on the timeline. Green and gold are not a second and third accent; they are verdict colors that only ever attach to measured data (a good pace, a warning fill, a live session). The paper itself is material, not a flat color: a soft ink-wash of blush and gold radiates from the corners and two organic, irregular ink blots sit behind everything, drawn with asymmetric border-radii so they never read as geometric shapes.
 

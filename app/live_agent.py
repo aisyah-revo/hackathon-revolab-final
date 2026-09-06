@@ -1,5 +1,5 @@
 """LiveKit Agents worker: a real-time, continuous-conversation version of the
-SpeakUp coach, over Revolab STT/TTS (via app/revolab_livekit.py) and a local
+Residuals coach, over Revolab STT/TTS (via app/revolab_livekit.py) and a local
 vLLM as the conversational brain. Unlike the REST app (record -> analyze ->
 reply), this is a live voice call: VAD (Silero) detects when you've stopped
 talking, Revolab STT transcribes just that utterance, the LLM decides what to
@@ -9,7 +9,7 @@ naturally, turn after turn, without tapping anything.
 
 Two agents live here:
 - CoachAgent — one coach, one continuing voice conversation (practice mode).
-- ClubAgent — the Toastmasters-style club night: a host, a Table Topic the
+- ClubAgent — the Toastmasters-style room simulation (The Podium): a host, a Table Topic the
   learner speaks to, and role reports (Ah-Counter, Evaluator) grounded in
   what Revolab STT actually measured during the speech.
 
@@ -146,7 +146,7 @@ class CoachAgent(Agent):
 
 
 class ClubAgent(Agent):
-    """Runs a Toastmasters-style club meeting — Malam Kelab — playing the
+    """Runs a Toastmasters-style club meeting — The Podium — playing the
     three club roles, each in their own Revolab voice.
 
     The meeting is an agenda, not a free-for-all: the host opens and presents
@@ -310,10 +310,13 @@ class ClubAgent(Agent):
                 instructions=(
                     f"You are {EVALUATOR['name']}, tonight's Evaluator, speaking {lang_name}. "
                     "Deliver a proper Toastmasters evaluation: commend two specific things the "
-                    "speaker did (quote their actual words from the excerpts), recommend one or "
-                    "two concrete improvements (ground any numbers in these measured facts "
-                    f"only: {facts}), and end with a challenge for their next speech. Four to "
-                    "six sentences, encouraging, specific — never generic praise. /no_think"
+                    "speaker did (quote their actual words from the excerpts), then recommend one "
+                    "or two concrete improvements (ground any numbers in these measured facts "
+                    f"only: {facts}), and end with a challenge for their next speech. Use only "
+                    "firsthand language — 'I heard you say…', 'I noticed…' — never a blanket "
+                    "judgment like 'you failed to'; every recommendation must be paired with a "
+                    "commendation first, never given alone. Four to six sentences, encouraging, "
+                    "specific — never generic praise. /no_think"
                 )
             )
 

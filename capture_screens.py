@@ -122,12 +122,6 @@ with sync_playwright() as p:
     except Exception as e:
         print("SKIP analysis capture:", e)
 
-    # -- BM lesson --
-    pg3 = b.new_page(viewport={"width": 1440, "height": 1000})
-    pg3.goto(f"{BASE}/bm.html", wait_until="networkidle")
-    pg3.wait_for_timeout(600)
-    shot(pg3, "bm-lesson.png")
-
     for e in errs:
         print("PAGEERR:", e)
     b.close()

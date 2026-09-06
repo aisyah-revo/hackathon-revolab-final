@@ -1,6 +1,13 @@
-"""Batched verify of the BM lesson module + journey upgrades (A–F), behavioural:
-real pages on :8123, fake-media recording for the live pipeline, synthetic calls
-for render paths that would otherwise need extra real STT round trips."""
+"""Batched verify of the Malay signposting drill (bm_lisan) + journey upgrades
+(C–F), behavioural: real pages on :8123, fake-media recording for the live
+pipeline, synthetic calls for render paths that would otherwise need extra
+real STT round trips.
+
+The vocabulary-flashcard + matching-quiz lesson (the old Belajar BM page) was
+removed — it never touched Revolab STT, so it's out of scope for an app whose
+identity is speech practice. The signposting drill survives because it's a
+real speech feature: a Malay opinion question, answered out loud, checked
+against Revolab STT's own transcript for the signposting phrases used."""
 import os, re, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -37,69 +44,6 @@ with sync_playwright() as p:
           };
         }""")
         return pg
-
-    # ================= A. bm.html — theme picker + lesson =================
-    a = newpage("bm")
-    speak_a = []
-    a.on("request", lambda r: speak_a.append(r.url) if "/api/speak" in r.url else None)
-    a.goto(f"{BASE}/bm.html", wait_until="networkidle")
-    a.wait_for_timeout(400)
-    a.screenshot(path=f"{SHOT}/bm-home.png")
-    ok(a.locator("#themeGrid .mode-card").count() == 4, "A: 4 theme cards")
-    a.click('[data-theme="alam"]')
-    a.wait_for_selector("#bmLessonView:not(.hidden)")
-    a.wait_for_timeout(300)
-    lesson = a.evaluate("""() => ({
-      kata: document.querySelectorAll('#kataRows .learn-row').length,
-      frasa: document.querySelectorAll('#frasaRows .learn-row').length,
-      hear: document.querySelectorAll('#bmLessonView .btn-hear').length,
-      sayable: document.querySelectorAll('#bmLessonView [data-say]').length,
-    })""")
-    ok(lesson["kata"] == 8, f"A: 8 kata rows ({lesson['kata']})")
-    ok(lesson["frasa"] == 4, f"A: 4 frasa rows ({lesson['frasa']})")
-    ok(lesson["sayable"] == 20, f"A: 20 clickable hear affordances ({lesson['sayable']})")
-    before = len(speak_a)
-    a.locator("#kataRows .btn-hear").first.click(); a.wait_for_timeout(400)
-    a.locator("#kataRows .learn-sub").first.click(); a.wait_for_timeout(400)
-    a.locator("#frasaRows .btn-hear").first.click(); a.wait_for_timeout(400)
-    ms_hears = [u for u in speak_a[before:] if "language=ms" in u and "persona=coach" in u]
-    ok(len(ms_hears) == 3, f"A: 3 hear-clicks -> /api/speak language=ms ({len(ms_hears)})")
-    ok(lesson["kata"] == 8 and a.evaluate("localStorage.getItem('speakup_bm_progress')") is not None,
-       "A: lessonSeen written to localStorage")
-    a.screenshot(path=f"{SHOT}/bm-lesson.png")
-
-    # ================= B. quiz — perfect run + deliberate miss =================
-    a.click("#quizBtn")
-    a.wait_for_selector("#bmQuizView:not(.hidden)")
-    a.wait_for_timeout(200)
-    ok(a.locator(".tile").count() == 8, "B: 8 quiz tiles")
-    for i in range(4):
-        a.click(f'.tile[data-side="bm"][data-i="{i}"]')
-        a.click(f'.tile[data-side="en"][data-i="{i}"]')
-        a.wait_for_timeout(150)
-    a.wait_for_timeout(300)
-    ok(a.locator(".tile.done").count() == 8, f"B: 8 matched tiles — 4 pairs x 2 ({a.locator('.tile.done').count()})")
-    ok(a.locator("#quizDone:not(.hidden)").count() == 1, "B: completion callout shown")
-    prog = a.evaluate("JSON.parse(localStorage.getItem('speakup_bm_progress'))")
-    ok(prog and prog["alam"] and prog["alam"]["quizBest"] == 4,
-       f"B: quizBest 4 saved ({prog and prog.get('alam', {}).get('quizBest')})")
-    ok(a.locator("#quizLisan").count() == 1, "B: Latihan lisan CTA present")
-    a.screenshot(path=f"{SHOT}/bm-quiz.png", full_page=True)
-    # deliberate miss: fresh quiz, pick a wrong pair
-    a.click("#quizBack"); a.wait_for_timeout(200)
-    a.click("#quizBtn"); a.wait_for_selector("#bmQuizView:not(.hidden)")
-    miss_pair = a.evaluate("""() => {
-      const bm = document.querySelector('.tile[data-side="bm"]');
-      const wrong = [...document.querySelectorAll('.tile[data-side="en"]')]
-        .find(t => t.dataset.i !== bm.dataset.i);
-      return {bm: bm.dataset.i, en: wrong.dataset.i};
-    }""")
-    a.click(f'.tile[data-side="bm"][data-i="{miss_pair["bm"]}"]')
-    a.click(f'.tile[data-side="en"][data-i="{miss_pair["en"]}"]')
-    a.wait_for_timeout(150)
-    ok(a.locator(".tile.miss").count() == 1, "B: mismatch flagged .miss")
-    a.wait_for_timeout(700)
-    ok(a.locator(".tile.miss").count() == 0, "B: .miss clears after 600ms")
 
     # ================= C. live bm_lisan deep link — the full path =================
     c = newpage("lisan")
@@ -199,7 +143,8 @@ with sync_playwright() as p:
     })""")
     ok(rep["rows"] == 2, f"C: report has 2 rows ({rep['rows']})")
     ok(rep["frasaBadges"] == 2, f"C: frasa badge on each row ({rep['frasaBadges']})")
-    ok(rep["nextStepShown"] and "Belajar BM" in rep["nextStepText"], f"C: BM next-step row ({rep['nextStepText'].strip()})")
+    ok(rep["nextStepShown"] and "Another Malay prompt" in rep["nextStepText"],
+       f"C: signposting next-step row ({rep['nextStepText'].strip()})")
     c.screenshot(path=f"{SHOT}/bm-report.png", full_page=True)
 
     # ================= D. synthetic renderAnalysis — 2 of 3 targets said =================
@@ -239,8 +184,8 @@ with sync_playwright() as p:
     f = newpage("regress")
     f.goto(f"{BASE}/", wait_until="networkidle")
     f.wait_for_timeout(300)
-    ok(f.locator('a.navlink[href="/bm.html"]').count() == 1, "F: Belajar BM nav link on home")
-    ok(f.locator('.mode-card[data-mode="bm_lesson"]').count() == 1, "F: bm_lesson card on home")
+    ok(f.locator('a.navlink[href="/bm.html"]').count() == 0, "F: no dangling Belajar BM nav link on home")
+    ok(f.locator('.mode-card[data-mode="bm_lisan"]').count() == 1, "F: signposting drill card on home")
 
     f.click('.mode-card[data-mode="practice"]')
     f.wait_for_function("() => document.getElementById('questionText').textContent.length > 10", timeout=15000)
@@ -332,11 +277,11 @@ with sync_playwright() as p:
 
     lv = newpage("live")
     lv.goto(f"{BASE}/live.html", wait_until="networkidle")
-    ok(lv.locator('a.navlink[href="/bm.html"]').count() == 1, "F: Belajar BM nav link in live room")
+    ok(lv.locator('a.navlink[href="/bm.html"]').count() == 0, "F: no dangling Belajar BM nav link in live room")
 
     print("404s:", bad404 or "none")
     null_calls = []
-    for pg in (a, c, f, lv):
+    for pg in (c, f, lv):
         try:
             for call in (pg.evaluate("window.__nullCalls || []") or []):
                 null_calls.append(call)

@@ -1,6 +1,6 @@
 """Speaking-club content: the Toastmasters-style room simulation.
 
-The centrepiece of SpeakUp is Malam Kelab — club night. A live, structured
+The centrepiece of Residuals is The Podium. A live, structured
 meeting in Bahasa Malaysia (or English) with the ingredients a Toastmasters
 meeting has: a Toastmaster of the Evening to host, a Table Topic the learner
 is called on to speak to, and the role reports that follow — an Ah-Counter
@@ -8,18 +8,18 @@ who counted every "um", and an Evaluator who commends, recommends and
 challenges. Those reports are grounded in what Revolab STT actually measured
 during the speech, never invented.
 
-Topics mirror the Belajar BM lesson themes (Alam Sekitar, Teknologi,
-Pendidikan, Kesihatan) so the journey is coherent: learn the vocabulary in
-the lesson, then give an impromptu speech on that same theme live. Each
-topic carries both language variants; the token endpoint picks the one
-matching the room's language.
+Topics mirror the solo signposting-drill themes (Alam Sekitar, Teknologi,
+Pendidikan, Kesihatan) so the journey is coherent: drill a theme alone, then
+give an impromptu speech on that same theme live. Each topic carries both
+language variants; the token endpoint picks the one matching the room's
+language.
 
 Scoring note: the reported level is an estimate on a CEFR-style ladder
 (A1–C1), derived from measured delivery plus content — labelled an estimate
 everywhere it is shown.
 """
 
-# One Table Topic per Belajar BM theme, each in both languages. Open,
+# One Table Topic per speaking theme, each in both languages. Open,
 # opinion-shaped questions — the kind you can hold a room with for one to
 # two minutes without preparation.
 TABLE_TOPICS = [
@@ -118,14 +118,14 @@ def meeting_brief(topic: dict, language: str = "ms") -> dict:
             "Sesi Table Topics anda — bertutur 1–2 minit",
             "Laporan peranan: Ah-Counter dan Evaluator",
         ]
-        your_call = "Anda dipanggil untuk bertutur. Bina hujah anda dengan satu pembuka, satu contoh, satu penutup."
+        your_call = "Anda dipanggil untuk bertutur. Guna PREP: nyatakan pendirian anda, beri sebab, kongsikan satu contoh, kemudian ulang pendirian anda sebagai penutup."
     else:
         agenda = [
             "Aiman opens the meeting and presents your topic",
             "Your Table Topic — speak for 1–2 minutes",
             "Role reports: the Ah-Counter and the Evaluator",
         ]
-        your_call = "You're on next. Structure it: one opening, one example, one close."
+        your_call = "You're on next. Use PREP: make your Point, give a Reason, add an Example, then restate your Point to close."
     return {
         "theme": topic["theme"],
         "question": topic["question"],
@@ -166,7 +166,9 @@ def meeting_instructions(topic: dict, language: str = "ms") -> str:
         "4. When a bracketed block of measured facts is provided (pace, filler counts, pauses, "
         "content notes), role reports MUST quote those numbers exactly and NEVER invent numbers. "
         "The Ah-Counter reports the counts; the Evaluator weaves them into commend–recommend–"
-        "challenge and references specific things the speaker actually said.\n"
+        "challenge and references specific things the speaker actually said. The Evaluator always "
+        "commends before recommending, in firsthand language ('I heard you say…', 'I noticed…') — "
+        "never a blanket judgment like 'you failed to'.\n"
         "5. Be encouraging — this is a learner speaking a language they are still gaining. Keep "
         f"the {lang_name} natural but clear and unhurried; never switch language unless asked.\n"
         "6. Never mention that you are an AI or that the meeting is simulated."

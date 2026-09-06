@@ -1,4 +1,4 @@
-# SpeakUp — a Toastmasters-style speaking club, in BM and English, built on Revolab STT + TTS
+# Residuals — a Toastmasters-style speaking club, in BM and English, built on Revolab STT + TTS
 
 Malaysia runs on two languages, and in both, speaking is the one skill nobody
 can rehearse alone — a real club meeting needs a room, an agenda, and other
@@ -7,7 +7,7 @@ up a Tuesday evening for exactly that; in Malaysia those clubs are
 English-only and scheduled. Speaking BM is graded at school, tested again for
 university, and it's the interview language for government service.
 
-SpeakUp is the club you can open at 2am, in either language. **Three AI
+Residuals is the club you can open at 2am, in either language. **Three AI
 Malaysians — Aiman, Wei Ling and Ravi** — run a real club meeting with you:
 Aiman opens the night and hands you tonight's Table Topic, you speak in
 passes with his bridges in between, then Wei Ling delivers the Ah-Counter's
@@ -26,10 +26,11 @@ score.
 
 ## The loop
 
-One product, four surfaces, one loop — *learn the words, then stand up and
-speak*:
+Every surface is speech, transcribed and measured by Revolab STT — no
+vocabulary flashcards, no click-through quizzes. *Drill it alone, then prove
+it live*:
 
-- **Malam Kelab — Club Night** (`/live.html`) — the headline feature. A live
+- **The Podium** (`/live.html`) — the headline feature. A live
   club meeting: Aiman (Toastmaster of the Evening) opens, reads your Table
   Topic, and hands you the floor for one to two minutes across several
   passes, bridging between them; after your third pass (or when you end the
@@ -40,11 +41,17 @@ speak*:
   `app/discussion.py`; the report gives a CEFR-style estimate (A1–C1) —
   labelled an estimate everywhere, since real exams are marked by trained
   human examiners.
-- **Belajar BM** (`/bm.html`) — the vocabulary half: BM lessons teaching the
-  words and phrases the Table Topics draw on.
-- **Latihan** (`/?mode=practice`) — solo practice: record an answer, get an
-  instant scored breakdown (pace, fillers, pauses, clarity, content), with
-  adaptive follow-ups and a spoken coach.
+- **Latihan** (`/?mode=practice`, plus the Mock Interview and Code-Switch
+  Challenge drills) — solo practice: record an answer, get an instant scored
+  breakdown (pace, fillers, pauses, clarity, content), with adaptive
+  follow-ups and a spoken coach. The Malay signposting drill (`bm_lisan`)
+  lives in this same family: answer an impromptu Malay opinion question and
+  see whether you signposted it — "pada pendapat saya", "sebagai contoh" —
+  checked against what Revolab STT actually heard. So does **Learn from a
+  real speech**: paste a YouTube link of any famous speech and its opening
+  clip goes through the exact same Revolab STT ruler — Steve Jobs' pace,
+  pauses and fillers, measured the way yours are (`app/speech_analysis.py`;
+  only the transcript and numbers are kept, the audio is discarded).
 - **Laporan** — every scored pass (practice or club meeting) lands in
   history and draws the trajectory on the home page, so progress is visible,
   not felt.
@@ -98,10 +105,9 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8123
 uv run python -m app.live_agent dev
 ```
 
-Then open **http://localhost:8123** (home / practice),
-**http://localhost:8123/bm.html** (Belajar BM) or
-**http://localhost:8123/live.html** (Malam Kelab — club night). Allow
-microphone access when prompted.
+Then open **http://localhost:8123** (home / practice) or
+**http://localhost:8123/live.html** (The Podium). Allow microphone access
+when prompted.
 
 Requires a `.env` file in the project root with:
 
@@ -135,7 +141,7 @@ loop and every measured number stay real.
 - `app/content_scoring.py` — LLM-graded content quality (local vLLM,
   Qwen3-8B), safe fallback
 - `app/conversation.py` — adaptive follow-up generation and session summaries
-- `app/discussion.py` — the club: Table Topics (one per Belajar BM theme,
+- `app/discussion.py` — the club: Table Topics (one per speaking theme,
   bilingual), the three club roles (host, Ah-Counter, Evaluator) and their
   Revolab voices, the meeting brief/agenda, and the CEFR-style band estimate
 - `app/history.py` — SQLite persistence for every scored attempt + the
@@ -143,8 +149,10 @@ loop and every measured number stay real.
 - `app/prompts.py` — question banks and named personas with intro lines and
   persona → voice mapping (English, Bahasa Malaysia)
 - `app/static/index.html` — practice frontend (mic recording, delivery stats,
-  speech timeline, spoken coaching, report card, trajectory)
-- `app/static/bm.html` — Belajar BM lessons
+  speech timeline, spoken coaching, report card, trajectory); also hosts the
+  Malay signposting drill (`bm_lisan`)
+- `app/static/bm-content.js` — the signposting drill's Malay opinion
+  questions and target phrases, per speaking theme
 - `app/static/live.html` — club-night frontend: the pre-meeting brief and
   agenda, LiveKit connection, roster of roles, end-of-meeting report
 - `app/revolab_livekit.py` — `RevolabSTT` / `RevolabTTS`, LiveKit Agents
@@ -158,15 +166,15 @@ loop and every measured number stay real.
   measures every pass as it happens, publishes the meeting report back over
   the data channel the instant the meeting ends (independent of LLM
   latency), and files every pass to history
-- `verify_*.py` — smoke checks (home, BM, history, club night, end-to-end
-  finish)
+- `verify_*.py` — smoke checks (home, signposting drill, history, The
+  Podium, end-to-end finish)
 
 ## Deck
 
-`deck/Revolites-Hackathon-SpeakUp-Deck.pdf` — 10 slides, rendered from
+`deck/Revolites-Hackathon-Residuals-Deck.pdf` — 10 slides, rendered from
 `deck/deck.html` with `uv run python render_deck.py` (Playwright
 `page.pdf()`). Screenshots in `deck/assets/` are captured from the running
 app by `capture_screens.py` / `capture_club.py` and cropped by element boxes
 measured in the live DOM.
 
-Submission for the Revolites Hackathon 2026 — Aisyah Razak, Team SpeakUp.
+Submission for the Revolites Hackathon 2026 — Aisyah Razak, Team Residuals.

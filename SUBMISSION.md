@@ -11,18 +11,17 @@
 | Uses Revolab TTS | ✅ `nada-1.0-pro`, 4 distinct voices |
 | No RevoCall | ✅ LiveKit + custom Revolab plugins |
 | No forked internal codebase | ✅ Written from scratch |
-| ~10-slide PDF deck | ✅ `deck/Revolites-Hackathon-SpeakUp-Deck.pdf` — 10 slides, bilingual Toastmasters-club night story, real product screenshots |
+| ~10-slide PDF deck | ✅ `deck/Revolites-Hackathon-Residuals-Deck.pdf` — 10 slides, bilingual Toastmasters-club story, real product screenshots |
 | **Screen recording** | ❌ **TODO — needs your voice** |
-| **Team name** | ❌ **TODO — deck/email say "Team SpeakUp"** |
+| **Team name** | ❌ **TODO — deck/email say "Team Residuals"** |
 | Email to all 4 recipients | ❌ TODO |
 
 ## Recording script (~3 min) — lead with the flagship
 
-1. **Home page** (10s) — say the one-liner: *"SpeakUp is a Toastmasters-style speaking club, in BM and English — learn the words, then stand up at club night in front of three AI Malaysians. Every pass is measured, not guessed."*
-2. **Malam Kelab — Club Night** (~2:15) — open the club room (Bahasa Malaysia is already the default). Show the **pre-meeting brief** — tonight's agenda and your Table Topic — then start the meeting. Let **Aiman open in Malay** and read out your Table Topic, then take the floor and speak in BM. Show him **bridging** you between passes, then finish your last pass (or hit **End meeting & get report**). The room hands you the **meeting report**: a CEFR-style level split into **Pengucapan vs Kandungan** (delivery vs content), every pass you spoke in a measured table — your own Malay words — and **"Before the next meeting"** notes naming exactly what to fix, with a one-tap drill button. Meanwhile the spoken role reports run: Wei Ling (Ah-Counter) reads your exact counts, Ravi (Evaluator) delivers a real commend–recommend–challenge, in two clearly different Revolab voices.
-3. **Supporting drills** (~45s) — back on the practice page: answer one question out loud, deliberately including an "umm" and a long pause. Show the analysis: the **speech timeline** with the hesitation gap drawn, and the **pace bar** against the 110–160 wpm band — and the **Replay** button playing your own recording back. Then the home **progress card** (sits right under Malam Kelab) — your level trajectory, day streak, daily goal, and the **focus-area line** that names your weakest skill with a one-tap drill.
-4. **Belajar BM** (~20s, optional if tight on time) — open the BM lesson: click two vocabulary rows so the Malaysian voice pronounces them, run one quiz match, then show the Latihan Lisan targets. Mention tonight's Table Topics mirror these same themes — learn the words, then stand up and use them live.
-5. **Close** (10s) — mention BM and English are equal citizens: same club, same voices, same metrics, and the language you speak is auto-detected — which powers the code-switching drill.
+1. **Home page** (10s) — say the one-liner: *"Residuals is a Toastmasters-style speaking club, in BM and English — drill your delivery, then stand up at The Podium in front of three AI Malaysians. Every pass is measured, not guessed."*
+2. **The Podium** (~2:15) — open the club room (Bahasa Malaysia is already the default). Show the **pre-meeting brief** — tonight's agenda and your Table Topic — then start the meeting. Let **Aiman open in Malay** and read out your Table Topic, then take the floor and speak in BM. Show him **bridging** you between passes, then finish your last pass (or hit **End meeting & get report**). The room hands you the **meeting report**: a CEFR-style level split into **Pengucapan vs Kandungan** (delivery vs content), every pass you spoke in a measured table — your own Malay words — and **"Before the next meeting"** notes naming exactly what to fix, with a one-tap drill button. Meanwhile the spoken role reports run: Wei Ling (Ah-Counter) reads your exact counts, Ravi (Evaluator) delivers a real commend–recommend–challenge, in two clearly different Revolab voices.
+3. **Supporting drills** (~55s) — back on the practice page: answer one question out loud, deliberately including an "umm" and a long pause. Show the analysis: the **speech timeline** with the hesitation gap drawn, and the **pace bar** against the 110–160 wpm band — and the **Replay** button playing your own recording back. Then run the **signposting drill**: a Malay opinion question, answered live, checked against whether you used "pada pendapat saya", "sebagai contoh" and the like. Then the home **progress card** (sits right under The Podium) — your level trajectory, day streak, daily goal, and the **focus-area line** that names your weakest skill with a one-tap drill.
+4. **Close** (10s) — mention BM and English are equal citizens: same club, same voices, same metrics, and the language you speak is auto-detected — which powers the code-switching drill. Every surface is your own spoken voice, never a tap or a click.
 
 Recording tips: use a headset (avoids echo cancelling your own voice), quiet room, and start **all three** processes (vLLM on 8850, server on 8123, `python -m app.live_agent dev`) before recording so there's no dead air. Do one full test run first — Revolab calls now retry transient upstream failures automatically, but verify the room connects and the report renders before you hit record. If the GPU is under contention from other tenants, the spoken role reports may lag a few seconds — that's fine, the on-screen meeting report appears the instant you end the meeting regardless.
 
@@ -60,15 +59,15 @@ Submitting my entry for the Revolites Hackathon 2026.
 
 **Team name:** [TEAM NAME]
 **Members:** Aisyah Razak (solo) — aisyah.razak@revolab.ai
-**One-line description:** SpeakUp is a Toastmasters-style speaking club in BM and English — a live club-night meeting with three AI Malaysians, every pass measured by Revolab STT + TTS.
+**One-line description:** Residuals is a Toastmasters-style speaking club in BM and English — a live club-night meeting with three AI Malaysians, every pass measured by Revolab STT + TTS.
 
 **What it does**
 
-The hardest part of learning a language isn't vocabulary — it's having a room to actually stand up and speak in. Toastmasters proved people will pay dues and give up a Tuesday evening to practise speaking; in Malaysia those clubs are English-only, and for BM — the language everyone is examined in — nothing exists. SpeakUp is the club you can open at 2am, in either language. Aiman opens the meeting as Toastmaster of the Evening, reads your Table Topic, and hands you the floor — you speak in passes, with him bridging in between, over a continuous voice call, not push-to-talk. When you finish, Wei Ling (Ah-Counter) reports your exact filler-word and pause counts, and Ravi (Evaluator) delivers a proper commend–recommend–challenge evaluation, each in their own Revolab voice. End the meeting and you get a report: a CEFR-style level split into Pengucapan (delivery) and Kandungan (content), every pass you spoke in a measured table, and specific "before the next meeting" notes with a one-tap drill for your weakest skill.
+The hardest part of improving your speaking isn't more content to read — it's having a room to actually stand up and speak in. Toastmasters proved people will pay dues and give up a Tuesday evening to practise speaking; in Malaysia those clubs are English-only, and for BM — the language everyone is examined in — nothing exists. Residuals is the club you can open at 2am, in either language. Aiman opens the meeting as Toastmaster of the Evening, reads your Table Topic, and hands you the floor — you speak in passes, with him bridging in between, over a continuous voice call, not push-to-talk. When you finish, Wei Ling (Ah-Counter) reports your exact filler-word and pause counts, and Ravi (Evaluator) delivers a proper commend–recommend–challenge evaluation, each in their own Revolab voice. End the meeting and you get a report: a CEFR-style level split into Pengucapan (delivery) and Kandungan (content), every pass you spoke in a measured table, and specific "before the next meeting" notes with a one-tap drill for your weakest skill.
 
 Every pass is transcribed with Revolab STT and measured, not guessed at: words per minute against the 110–160 comfortable band, filler-word count, transcription clarity, and hesitation pauses recovered from diarization timestamps and drawn on a timeline so you can see exactly where you froze. Content is judged cumulatively across the whole speech, the way a real Evaluator listens, and the on-screen report appears the instant the meeting ends — never blocked on the LLM. It all rolls into one trajectory on the home page.
 
-Before the meeting, there's **Belajar BM** — a full lesson module: themed vocabulary and phrases you can click to hear spoken in a Malaysian Revolab voice, a matching quiz, then Latihan Lisan, speaking practice that transcribes your answer and checks which of the taught phrases you actually used. Tonight's Table Topics mirror those same themes, so the journey is one loop: learn the words, then stand up and use them live. It also runs in English, auto-detects which language you actually answered in — which powers a code-switching drill where the examiner alternates languages and we check whether you followed.
+Every surface is built the same way — your own spoken voice, put through Revolab STT: a Mock Interview drill, a Code-Switch Challenge where the examiner alternates English and Bahasa Malaysia mid-session (auto-detected, never guessed), a Malay signposting drill that checks whether you actually used discourse phrases like "pada pendapat saya" or "sebagai contoh" while answering an impromptu opinion question, and a "learn from a real speech" mode that puts a famous YouTube speech through the exact same ruler — Steve Jobs' pace, pauses and fillers, measured the way yours are. No vocabulary flashcards, no click-through quizzes — if it doesn't put a voice through Revolab STT, it isn't in the product.
 
 **Revolab usage**
 
@@ -79,7 +78,7 @@ Before the meeting, there's **Belajar BM** — a full lesson module: themed voca
 
 **Attached / links**
 
-- Deck: `Revolites-Hackathon-SpeakUp-Deck.pdf`
+- Deck: `Revolites-Hackathon-Residuals-Deck.pdf`
 - Screen recording: [LINK]
 - Source + run instructions: [LINK]
 
