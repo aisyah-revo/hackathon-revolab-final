@@ -176,6 +176,24 @@ class ClubAgent(Agent):
         if isinstance(tts, RevolabTTS):
             tts.voice_id = role["voice"]
             logger.info("voice -> %s (%s)%s", role["name"], role["role"]["en"], f" {why}" if why else "")
+        self._publish_active_role(role)
+
+    def _publish_active_role(self, role: dict) -> None:
+        """Tells the room which of the three cast members currently has the
+        voice, so the stage can show three distinct people (not one orb that
+        changes color) — the browser matches role_index against the same
+        CLUB_ROLES order it already renders the roster in. Fail-soft by
+        design: during on_enter the room isn't connected yet (the RTC SDK
+        raises before connect), and a stage highlight must never break the
+        meeting itself — the entrypoint re-publishes the opener's role right
+        after connect."""
+        try:
+            room = self.session.room_io.room
+            idx = next((i for i, r in enumerate(CLUB_ROLES) if r["name"] == role["name"]), 0)
+            payload = json.dumps({"role_index": idx}).encode()
+            asyncio.create_task(room.local_participant.publish_data(payload, topic="active_role"))
+        except Exception:
+            pass
 
     # ---- the measured facts the role reports quote ------------------------
     def _facts(self) -> str:
@@ -511,6 +529,10 @@ async def entrypoint(ctx: JobContext) -> None:
 
     await session.start(agent=agent, room=ctx.room)
     await ctx.connect()
+    if isinstance(agent, ClubAgent):
+        # on_enter publishes before the room connects (no-op there); the
+        # opener's stage highlight lands now, once the data channel is up
+        agent._publish_active_role(HOST)
 
 
 if __name__ == "__main__":

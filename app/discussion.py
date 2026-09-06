@@ -90,7 +90,7 @@ CLUB_ROLES = [
     {
         "name": "Ravi",
         "role": {"ms": "Evaluator", "en": "Evaluator"},
-        "voice": "peter-aa4355f2",
+        "voice": "liyana-fb5824d7",
         "style": (
             "a proper Toastmasters evaluator: commends two specific things, "
             "recommends one or two concrete improvements, ends with a challenge "

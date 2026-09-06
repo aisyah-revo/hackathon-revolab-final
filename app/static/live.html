@@ -18,27 +18,86 @@
   .room.report-mode{ grid-template-columns:1fr; max-width:880px; margin:0 auto; }
 
   .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:20px; padding:34px 0 10px; }
-  .orb-wrap{ position:relative; width:200px; height:200px; }
-  /* the club room rests: a static berry ink ring, a face that sits still —
-     motion is reserved for live state (listening ripple, talking mouth) */
-  .orb-ring{
-    position:absolute; inset:0; border-radius:50%;
-    background:var(--berry); opacity:.72; transition:opacity .3s ease;
+
+  /* ---------- the club room: the cast faces you across the table ----------
+     Not one orb that changes color — Ahmad hosts from the center seat, Wei
+     Ling and Ravi flank him, and your speaker's seat sits below facing them.
+     The active speaker steps forward (lit, full color); when the floor is
+     yours, all three recede and wait while your seat lights. */
+  .club-stage{ display:flex; flex-direction:column; align-items:center; gap:30px; }
+  .cast-row{ display:flex; gap:26px; align-items:flex-end; justify-content:center; }
+  .podium{
+    position:relative; border-radius:50%; width:128px; height:128px;
+    transition:transform .35s cubic-bezier(.16,1,.3,1), opacity .35s ease, filter .35s ease;
+    will-change:transform;
   }
-  .orb-ring::after{ content:''; position:absolute; inset:6px; border-radius:50%; background:var(--paper); }
-  .orb-face{ position:absolute; inset:14px; border-radius:50%; }
-  .avatar-face{ width:100%; height:100%; }
-  .avatar-eye{ fill:var(--ink); transition:transform .1s ease; transform-origin:center; transform-box:fill-box; }
-  .avatar-eye.blink{ transform:scaleY(0.08) !important; }
-  .avatar-blush{ fill:#E8879C; opacity:0.55; }
-  .avatar-mouth{ fill:var(--ink); transition:rx .12s ease, ry .12s ease; }
-  .orb-wrap[data-state="listening"] .orb-ring{ opacity:1; }
-  .orb-wrap[data-state="listening"]::before{
-    content:''; position:absolute; inset:-16px; border-radius:50%;
+  .podium .p-ring{ position:absolute; inset:0; border-radius:50%; opacity:.7; transition:opacity .3s ease; }
+  .podium .p-ring::after{ content:''; position:absolute; inset:5px; border-radius:50%; background:var(--paper); }
+  .podium .p-face{ position:absolute; inset:12px; border-radius:50%; overflow:hidden; }
+  .podium .p-face svg{ width:100%; height:100%; display:block; }
+  .podium .p-name{
+    position:absolute; left:50%; bottom:-24px; transform:translateX(-50%);
+    font-family:'Space Mono',monospace; font-size:0.64rem; font-weight:700;
+    letter-spacing:.07em; text-transform:uppercase; color:var(--text-3);
+    white-space:nowrap; transition:color .3s ease;
+  }
+  .podium.p0{ width:148px; height:148px; z-index:3; }   /* Ahmad — center, host's seat */
+  .podium.p1{ order:-1; }                                /* Wei Ling to his right, your left */
+  .podium.you{
+    width:92px; height:92px; border-radius:50%;
+    display:grid; place-items:center;
+    background:var(--good-soft); border:2px dashed rgba(63,122,86,0.45);
+    transition:border-color .3s ease, box-shadow .3s ease, opacity .3s ease;
+  }
+  .podium.you .p-label{
+    font-family:'Space Mono',monospace; font-size:0.6rem; font-weight:700;
+    letter-spacing:.07em; text-transform:uppercase; color:var(--good); text-align:center; line-height:1.5;
+  }
+  /* the room's resting state: everyone present, nobody lit */
+  .club-stage[data-active="-1"] .cast-row .podium{ opacity:.55; filter:saturate(.8); }
+  /* active speaker: steps forward, full color, ring lit */
+  .podium.is-active{
+    opacity:1 !important; filter:none !important;
+    transform:translateY(-8px) scale(1.06); z-index:4;
+  }
+  .podium.is-active .p-ring{ opacity:1; }
+  .podium.is-active .p-name{ color:var(--text); }
+  /* your turn: the cast recedes and waits, your seat lights */
+  .club-stage[data-active="-2"] .cast-row .podium{ opacity:.42; filter:saturate(.6); }
+  .club-stage[data-active="-2"] .podium.you{
+    border-style:solid; box-shadow:0 0 0 4px rgba(63,122,86,0.16);
+  }
+  @media (max-width:520px){
+    .cast-row{ gap:12px; }
+    .podium{ width:98px; height:98px; }
+    .podium.p0{ width:112px; height:112px; }
+    .podium .p-name{ font-size:0.54rem; bottom:-18px; }
+    .podium.you{ width:78px; height:78px; }
+    .club-stage{ gap:24px; }
+  }
+
+  /* your turn: a green ripple gathers at your seat — the room is listening */
+  .club-stage[data-state="listening"][data-active="-2"] .podium.you::before{
+    content:''; position:absolute; inset:-14px; border-radius:50%;
     border:2px solid rgba(63,122,86,0.5); animation:ripple 1.5s ease-out infinite;
   }
   @keyframes ripple{ 0%{ transform:scale(0.86); opacity:1;} 100%{ transform:scale(1.32); opacity:0;} }
-  @media (prefers-reduced-motion:reduce){ .orb-wrap[data-state="listening"]::before{ animation:none; opacity:.35; } }
+  @media (prefers-reduced-motion:reduce){
+    .club-stage[data-state="listening"][data-active="-2"] .podium.you::before{ animation:none; opacity:.35; }
+  }
+
+  /* thinking: the room heard you and is composing a reply (STT -> LLM -> TTS
+     round trip) — a breathing amber pulse on whoever will answer, so this
+     real gap never reads as the room going still/frozen */
+  .club-stage[data-state="thinking"] .podium.is-active .p-ring{ opacity:.85; }
+  .club-stage[data-state="thinking"] .podium.is-active::before{
+    content:''; position:absolute; inset:-10px; border-radius:50%;
+    border:2px solid rgba(217,132,15,0.55); animation:think-pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes think-pulse{ 0%,100%{ transform:scale(0.94); opacity:.35;} 50%{ transform:scale(1.05); opacity:.85;} }
+  @media (prefers-reduced-motion:reduce){
+    .club-stage[data-state="thinking"] .podium.is-active::before{ animation:none; opacity:.5; }
+  }
 
   .speaker-strip{ display:flex; flex-direction:column; gap:9px; }
   .speaker{
@@ -138,20 +197,78 @@
       </div>
 
       <div class="stage" id="liveStage">
-        <div class="orb-wrap" id="orbWrap" data-state="idle">
-          <div class="orb-ring"></div>
-          <div class="orb-face">
-            <svg class="avatar-face" viewBox="0 0 200 200" aria-hidden="true">
-              <defs>
-                <radialGradient id="gA" cx="35%" cy="30%" r="85%"><stop offset="0%" stop-color="#F5D9A6"/><stop offset="100%" stop-color="#D9840F"/></radialGradient>
-              </defs>
-              <circle id="avatarFaceCircle" cx="100" cy="102" r="78" fill="url(#gA)"/>
-              <ellipse class="avatar-blush" cx="50" cy="120" rx="13" ry="7"/>
-              <ellipse class="avatar-blush" cx="150" cy="120" rx="13" ry="7"/>
-              <circle class="avatar-eye" id="avatarEyeL" cx="70" cy="94" r="9"/>
-              <circle class="avatar-eye" id="avatarEyeR" cx="130" cy="94" r="9"/>
-              <ellipse class="avatar-mouth" id="avatarMouth" cx="100" cy="130" rx="15" ry="4"/>
-            </svg>
+        <div class="club-stage" id="clubStage" data-state="idle" data-active="-1">
+          <div class="cast-row">
+          <!-- Ahmad — Toastmaster of the Evening. Center seat: he owns the
+               agenda. Amber, warm, a neat beard. -->
+          <div class="podium p0" data-podium="0">
+            <div class="p-ring" style="background:#D9840F"></div>
+            <div class="p-face">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <defs>
+                  <radialGradient id="gAhmad" cx="35%" cy="28%" r="85%"><stop offset="0%" stop-color="#F5D9A6"/><stop offset="100%" stop-color="#D9840F"/></radialGradient>
+                </defs>
+                <circle cx="100" cy="100" r="86" fill="url(#gAhmad)"/>
+                <ellipse cx="52" cy="118" rx="13" ry="7" fill="#E8879C" opacity="0.5"/>
+                <ellipse cx="148" cy="118" rx="13" ry="7" fill="#E8879C" opacity="0.5"/>
+                <circle class="p-eye" cx="68" cy="90" r="9" fill="#16232A"/>
+                <circle class="p-eye" cx="132" cy="90" r="9" fill="#16232A"/>
+                <ellipse class="p-mouth" cx="100" cy="126" rx="15" ry="4" fill="#16232A"/>
+                <path d="M 58 148 Q 100 186 142 148 Q 132 170 100 172 Q 68 170 58 148 Z" fill="#8A5A1F" opacity="0.85"/>
+              </svg>
+            </div>
+            <span class="p-name">Ahmad · Host</span>
+          </div>
+          <!-- Wei Ling — Ah-Counter. Precise, a little playful: bob hair, earrings. -->
+          <div class="podium p1" data-podium="1">
+            <div class="p-ring" style="background:#8A5A1F"></div>
+            <div class="p-face">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <defs>
+                  <radialGradient id="gWeiling" cx="35%" cy="28%" r="85%"><stop offset="0%" stop-color="#EBD6AE"/><stop offset="100%" stop-color="#8A5A1F"/></radialGradient>
+                </defs>
+                <path d="M 42 120 Q 30 40 100 34 Q 170 40 158 120 L 158 150 Q 150 160 144 150 L 144 110 Q 120 92 100 92 Q 80 92 56 110 L 56 150 Q 50 160 42 150 Z" fill="#3D2B18"/>
+                <circle cx="100" cy="100" r="74" fill="url(#gWeiling)"/>
+                <ellipse cx="56" cy="116" rx="12" ry="6" fill="#E8879C" opacity="0.55"/>
+                <ellipse cx="144" cy="116" rx="12" ry="6" fill="#E8879C" opacity="0.55"/>
+                <circle class="p-eye" cx="72" cy="92" r="9" fill="#16232A"/>
+                <circle class="p-eye" cx="128" cy="92" r="9" fill="#16232A"/>
+                <ellipse class="p-mouth" cx="100" cy="128" rx="14" ry="4" fill="#16232A"/>
+                <circle cx="34" cy="112" r="5" fill="#D9840F"/>
+                <circle cx="166" cy="112" r="5" fill="#D9840F"/>
+              </svg>
+            </div>
+            <span class="p-name">Wei Ling · Ah-Counter</span>
+          </div>
+          <!-- Ravi — Evaluator. Reads closely: glasses, mustache. -->
+          <div class="podium p2" data-podium="2">
+            <div class="p-ring" style="background:#0F6B5C"></div>
+            <div class="p-face">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <defs>
+                  <radialGradient id="gRavi" cx="35%" cy="28%" r="85%"><stop offset="0%" stop-color="#B8D8CD"/><stop offset="100%" stop-color="#0F6B5C"/></radialGradient>
+                </defs>
+                <circle cx="100" cy="100" r="80" fill="url(#gRavi)"/>
+                <path d="M 40 66 Q 100 30 160 66 L 158 78 Q 100 44 42 78 Z" fill="#1C333D"/>
+                <ellipse cx="56" cy="116" rx="12" ry="6" fill="#E8879C" opacity="0.4"/>
+                <ellipse cx="144" cy="116" rx="12" ry="6" fill="#E8879C" opacity="0.4"/>
+                <circle class="p-eye" cx="70" cy="92" r="8" fill="#16232A"/>
+                <circle class="p-eye" cx="130" cy="92" r="8" fill="#16232A"/>
+                <g fill="none" stroke="#F1EEE7" stroke-width="4">
+                  <circle cx="70" cy="92" r="17"/>
+                  <circle cx="130" cy="92" r="17"/>
+                  <path d="M 87 92 Q 100 86 113 92"/>
+                </g>
+                <path d="M 74 124 Q 100 118 126 124 Q 100 132 74 124 Z" fill="#12222A" opacity="0.9"/>
+                <ellipse class="p-mouth" cx="100" cy="140" rx="12" ry="3.5" fill="#16232A"/>
+              </svg>
+            </div>
+            <span class="p-name">Ravi · Evaluator</span>
+          </div>
+          </div>
+          <!-- You — the speaker's seat, facing the room -->
+          <div class="podium you" data-podium="you">
+            <span class="p-label">You ·<br>Speaker</span>
           </div>
         </div>
         <div class="status-pill" id="statusPill"><span class="blip"></span><span id="statusText">Ready — start to receive tonight's topic</span></div>
@@ -181,30 +298,47 @@ const $ = id => document.getElementById(id);
 
 let currentLanguage='en', room=null, reportResolve=null;
 const langPillsEl=$('langPills');
-const orbWrap=$('orbWrap'), statusText=$('statusText'), statusPill=$('statusPill');
+const clubStage=$('clubStage'), statusText=$('statusText'), statusPill=$('statusPill');
 const startBtn=$('startBtn'), stopBtn=$('stopBtn'), clubBrief=$('clubBrief'), howCard=$('howCard');
-const avatarEyeL=$('avatarEyeL'), avatarEyeR=$('avatarEyeR'), avatarMouth=$('avatarMouth');
 
 const AV_COLORS=['#D9840F','#8A5A1F','#0F6B5C'];
 function setActive(c,b){ [...c.children].forEach(x=>x.classList.remove('active')); b.classList.add('active'); }
 function lock(l){ [...langPillsEl.children].forEach(b=>b.disabled=l); }
 const reportShown = () => !$('meetingReport').classList.contains('hidden');
 
-/* avatar */
-const MOUTH={idle:{rx:15,ry:4},listening:{rx:15,ry:6},talking:{rx:15,ry:4}};
-let talkInterval=null;
+/* ---------- the club stage: three cast members + your seat ----------
+   activeRole: -1 = room idle (nobody lit), 0/1/2 = that cast member has the
+   floor (the agent publishes "active_role" each time it swaps voices),
+   -2 = your turn to speak. agentState (idle/listening/thinking/speaking from
+   LiveKit's lk.agent.state) drives motion on whoever is lit. */
+let activeRole=-1, talkInterval=null;
 const REDUCED_MOTION=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function applyMouth(){ const s=MOUTH[orbWrap.dataset.state]||MOUTH.idle; avatarMouth.setAttribute('rx',s.rx); avatarMouth.setAttribute('ry',s.ry); }
-function setAvatar(s){ orbWrap.dataset.state=s; if(!talkInterval) applyMouth(); }
-(function blink(){ if(REDUCED_MOTION) return; const n=()=>setTimeout(()=>{ avatarEyeL.classList.add('blink'); avatarEyeR.classList.add('blink');
-  setTimeout(()=>{avatarEyeL.classList.remove('blink');avatarEyeR.classList.remove('blink');},140); n(); },2200+Math.random()*2600); n(); })();
-/* reduced motion: the mouth holds a static open shape while an agent speaks —
-   the fact that someone is talking is information, the oscillation is not */
+function setActiveRole(idx){
+  activeRole=idx;
+  clubStage.dataset.active=String(idx);
+  clubStage.querySelectorAll('.podium[data-podium]').forEach(p=>{
+    const n=parseInt(p.dataset.podium,10);
+    p.classList.toggle('is-active', n===idx);
+  });
+}
+function setStageState(s){ clubStage.dataset.state=s; if(s!=='speaking') stopTalking(); }
+/* the active cast member's mouth moves while they speak — the fact that
+   someone is talking is information; when nobody is lit (your turn), nobody
+   mouths along. Reduced motion: a static open shape says the same thing. */
+function activeMouth(){ return clubStage.querySelector('.podium.is-active .p-mouth'); }
 function startTalking(){ if(talkInterval) return;
-  if(REDUCED_MOTION){ avatarMouth.setAttribute('rx','13'); avatarMouth.setAttribute('ry','9'); talkInterval='static'; return; }
+  const m=activeMouth(); if(!m) return;
+  if(REDUCED_MOTION){ m.setAttribute('rx','13'); m.setAttribute('ry','9'); talkInterval='static'; return; }
   let o=false;
-  talkInterval=setInterval(()=>{ o=!o; avatarMouth.setAttribute('ry',o?'11':'4'); avatarMouth.setAttribute('rx',o?'13':'15'); },130); }
-function stopTalking(){ if(typeof talkInterval==='number') clearInterval(talkInterval); talkInterval=null; applyMouth(); }
+  talkInterval=setInterval(()=>{ const mm=activeMouth(); if(!mm) return;
+    mm.setAttribute('ry',o?'11':'4'); mm.setAttribute('rx',o?'13':'15'); o=!o; },130); }
+function stopTalking(){ if(typeof talkInterval==='number') clearInterval(talkInterval); talkInterval=null; }
+/* gentle life: everyone blinks on their own clock — a room, not portraits */
+(function blinkAll(){ if(REDUCED_MOTION) return;
+  const eyes=()=>clubStage.querySelectorAll('.p-eye');
+  const one=el=>{ el.style.transformOrigin='center'; el.style.transformBox='fill-box';
+    el.style.transform='scaleY(0.08)'; setTimeout(()=>{ el.style.transform=''; },140); };
+  const n=()=>setTimeout(()=>{ eyes().forEach(one); n(); },2200+Math.random()*2600); n(); })();
 
 async function loadLanguages(){
   const langs=await (await fetch('/api/languages')).json();
@@ -251,13 +385,34 @@ async function startCall(){
 
     room=new Room();
     room.on(RoomEvent.TrackSubscribed,(track)=>{ if(track.kind===Track.Kind.Audio) track.attach($('agentAudio')); });
-    room.on(RoomEvent.ActiveSpeakersChanged,(speakers)=>{
-      const me=room.localParticipant.sid;
-      const agent=speakers.some(p=>p.sid!==me), you=speakers.some(p=>p.sid===me);
-      if(agent){ setAvatar('talking'); startTalking(); }
-      else { stopTalking(); setAvatar(you?'listening':'idle'); }
+    // The room's own lk.agent.state (published automatically by LiveKit
+    // Agents: idle / listening / thinking / speaking) drives the stage — not
+    // "who is emitting audio right now". That's what surfaces the real gap
+    // between you finishing a pass and Ahmad replying (Revolab STT's
+    // transcribe call, then the LLM, then TTS) as a visible "thinking" state
+    // instead of a silent, frozen-looking room. When the agent is listening,
+    // the floor is yours: your seat lights and the cast waits, dimmed.
+    function applyAgentState(state){
+      if(state==='speaking'){ setStageState('speaking'); startTalking(); return; }
+      setStageState(state==='thinking'?'thinking':'idle');
+      if(state==='listening') setActiveRole(-2);
+    }
+    room.on(RoomEvent.ParticipantAttributesChanged,(changed,participant)=>{
+      if(!participant.isAgent) return;
+      const s=changed['lk.agent.state'];
+      if(s) applyAgentState(s);
     });
+    room.on(RoomEvent.ParticipantConnected,(participant)=>{
+      const s=participant.isAgent&&participant.attributes['lk.agent.state'];
+      if(s) applyAgentState(s);
+    });
+    // the agent announces role changes (host -> ah-counter -> evaluator) so
+    // the right person steps forward on stage, in roster order
     room.on(RoomEvent.DataReceived,(payload,participant,kind,topic)=>{
+      if(topic==='active_role'){
+        try{ setActiveRole(JSON.parse(new TextDecoder().decode(payload)).role_index); }catch(e){}
+        return;
+      }
       if(topic==='meeting_closed'){
         // the host has finished closing the meeting — linger a beat so the
         // last word isn't cut off, then drop the connection quietly
@@ -273,7 +428,7 @@ async function startCall(){
       }catch(e){ console.error('could not parse meeting report', e); }
     });
     room.on(RoomEvent.Disconnected,()=>{
-      setAvatar('idle'); stopTalking();
+      setStageState('idle'); setActiveRole(-1); stopTalking();
       if(reportShown()) return;   // the report replaced the stage — nothing to reset
       statusPill.classList.remove('live'); statusText.textContent='Meeting ended. Start another anytime.';
       startBtn.classList.remove('hidden'); stopBtn.classList.add('hidden'); startBtn.disabled=false; lock(false); room=null;
