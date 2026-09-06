@@ -92,10 +92,17 @@ identity is speech practice.
 1. **Latihan** (`/?mode=practice`) — solo drill: record → instant scored
    breakdown → adaptive follow-up. Includes Mock Interview (3 adaptive
    questions), Code-Switch Challenge (examiner alternates languages,
-   detected not guessed), and a Malay signposting drill (answer an
+   detected not guessed), a Malay signposting drill (answer an
    impromptu opinion question, checked against whether you said "pada
    pendapat saya", "sebagai contoh" — the one part of the old BM lesson
-   that survived, because it's real STT-scored speech)
+   that survived, because it's real STT-scored speech), and **Learn from a
+   real speech** — paste a YouTube link, the opening clip is fetched
+   (ranged download, never the whole video), transcribed by Revolab STT,
+   and measured on the exact same pace/filler/pause/clarity ruler; then
+   record your own attempt on the same topic and get a them-vs-you
+   comparison table with deterministic takeaways (`app/speech_analysis.py`
+   — the original audio is discarded the moment the request returns, only
+   the transcript and numbers persist)
 2. **The Podium** (`/live.html`) — the flagship live meeting described above
 3. **Laporan** — every scored pass (drill or meeting) persists to SQLite
    and draws one trajectory on the home page (level over time, streak,

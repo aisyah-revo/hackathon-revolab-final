@@ -25,7 +25,7 @@ Existing speaking-practice tools (ELSA, Speak, Pingo-style apps) are 1-on-1 tuto
 ## Operating Context
 
 - Built and submitted for the internal **Revolites Hackathon 2026** (Revolab Sdn Bhd) — solo entry, deadline 6 Sep 2026 11:59pm MYT. Judged on business impact, technical feasibility, user experience, and alignment to objective.
-- One identity, one loop: solo speech drills (`/?mode=practice`, plus Mock Interview, Code-Switch Challenge, and the Malay signposting drill), The Podium (`/live.html`), and the report/trajectory that closes the loop. Every surface is the user's own spoken voice, measured by Revolab STT — no vocabulary flashcards or click-through quizzes.
+- One identity, one loop: solo speech drills (`/?mode=practice`, plus Mock Interview, Code-Switch Challenge, the Malay signposting drill, and "Learn from a real speech" — paste a YouTube link, its opening clip is measured by the same Revolab STT ruler, then the learner records their own attempt and gets a them-vs-you comparison), The Podium (`/live.html`), and the report/trajectory that closes the loop. Every surface is the user's own spoken voice, measured by Revolab STT — no vocabulary flashcards or click-through quizzes.
 - Sessions run live with no login, but every scored pass persists to SQLite (`app/history.py`) and draws the trajectory on the home page — there is no account system yet, history is per-browser-installation.
 - Runs locally for the demo: FastAPI app + a local vLLM (own GPU) + a separate LiveKit agent worker process, all three must be running.
 - Must be demoed as a **working product**, not a mockup, and requires a mandatory screen recording of a real session.
@@ -41,6 +41,7 @@ Existing speaking-practice tools (ELSA, Speak, Pingo-style apps) are 1-on-1 tuto
 - Language selection locks once a meeting starts, to avoid corrupting an in-progress transcript/analysis.
 - CEFR-style level estimates (A1–C1, split **Pengucapan** / **Kandungan** — delivery vs content) are explicitly labeled as an estimate, not an official exam-board mark — this distinction must never be blurred in copy.
 - The on-screen meeting report publishes the instant the meeting ends, independent of LLM latency (which is variable under shared-GPU contention) — nothing user-visible on screen ever waits on the LLM; the spoken role reports and the host's close follow after.
+- "Learn from a real speech" only accepts youtube.com/youtu.be links, caps the analyzed clip at 120s, and never stores or serves the original audio/video — it's downloaded to a temp file, transcribed by Revolab STT, and discarded before the response returns. Only the derived transcript and numbers persist, the same fair-use posture a written speech review takes.
 
 ## Brand Commitments
 
