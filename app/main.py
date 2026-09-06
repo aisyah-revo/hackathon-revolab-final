@@ -22,7 +22,8 @@ from .conversation import generate_followup, generate_session_summary
 from .history import get_history, record_attempt
 from .discussion import TABLE_TOPICS, meeting_brief, topic_for
 from .prompts import LANGUAGE_NAMES, PERSONAS, PROMPTS
-from .speech_analysis import SpeechAnalysisError, analyze_from_url
+from .rhetoric_analysis import analyze_structure
+from .speech_analysis import PRESET_SPEAKERS, SpeechAnalysisError, analyze_preset
 
 app = FastAPI(title="Residuals — Revolab Speaking Coach")
 
@@ -205,17 +206,14 @@ async def api_practice(
     question: str = Form(""),
     category: str = Form(""),
     language: str = Form("en"),
-    expected_language: str = Form(""),
     persona: str = Form("coach"),
     mode: str = Form("practice"),
 ):
-    """language is used as an STT hint when given; pass "" to force
-    auto-detection (used by the Code-Switch Challenge, where we deliberately
-    don't know which language the candidate will actually answer in). Either
-    way, every downstream step — filler-word list, content-scoring language,
-    TTS voice — uses the language Revolab STT actually detected, never the
-    hint, so a hint mismatch degrades transcription accuracy at worst, never
-    correctness of the feedback."""
+    """language is used as an STT hint when given. Either way, every
+    downstream step — filler-word list, content-scoring language, TTS voice —
+    uses the language Revolab STT actually detected, never the hint, so a
+    hint mismatch degrades transcription accuracy at worst, never correctness
+    of the feedback."""
     audio_bytes = await audio.read()
     stt_result = revolab_client.transcribe(
         audio_bytes=audio_bytes,
@@ -235,17 +233,6 @@ async def api_practice(
 
     content = score_content(question, transcript, category=category, persona_tone=persona_cfg["tone"])
     feedback_text = f"{delivery_feedback} On content: {content['tip']}"
-
-    switched_correctly = None
-    if expected_language:
-        switched_correctly = detected_language == expected_language
-        if switched_correctly is False:
-            note = (
-                f" And you were supposed to answer in {LANGUAGE_NAMES.get(expected_language, expected_language)} — try again next time."
-                if "condescending" in persona_cfg["tone"].lower()
-                else f" One thing to flag: I asked for {LANGUAGE_NAMES.get(expected_language, expected_language)} but you answered in {LANGUAGE_NAMES.get(detected_language, detected_language)} — no penalty this time, just notice it."
-            )
-            feedback_text += note
 
     # Composite score — same formula the report view uses (scoreAttempt in
     # index.html), so a persisted answer always matches what the student saw.
@@ -290,23 +277,48 @@ async def api_practice(
         "content_tip": content["tip"],
         "feedback_text": feedback_text,
         "detected_language": detected_language,
-        "switched_correctly": switched_correctly,
     }
 
 
+@app.get("/api/speech-presets")
+def api_speech_presets():
+    """The two world-leader presets learners can pick from — never an
+    arbitrary link, so the demo doesn't depend on whatever gets pasted in."""
+    return [
+        {"id": p["id"], "name": p["name"], "title": p["title"], "clip_label": p["clip_label"]}
+        for p in PRESET_SPEAKERS.values()
+    ]
+
+
 @app.post("/api/analyze-speech")
-async def api_analyze_speech(url: str = Form(...), clip_seconds: int = Form(60)):
-    """Learn from a real speech: fetch the opening clip of a YouTube video,
+async def api_analyze_speech(preset: str = Form(...)):
+    """Learn from a real speech: fetch the fixed clip for this preset leader,
     transcribe it with Revolab STT, and measure it with the same delivery
-    analytics used everywhere else — never the original audio/video, only
-    the derived transcript and numbers leave this call."""
+    analytics used everywhere else, plus an LLM structural/rhetorical read —
+    never the original audio/video, only the derived transcript and numbers
+    leave this call. Cached after the first request per leader."""
     try:
-        return analyze_from_url(url, clip_seconds=clip_seconds)
+        return analyze_preset(preset)
     except SpeechAnalysisError as e:
         raise HTTPException(400, str(e))
     except Exception:
-        logger.exception("/api/analyze-speech failed for url=%s", url)
+        logger.exception("/api/analyze-speech failed for preset=%s", preset)
         raise HTTPException(502, "Could not analyze that speech right now. Try again in a moment.")
+
+
+@app.post("/api/analyze-structure")
+async def api_analyze_structure(transcript: str = Form(""), speaker_label: str = Form("you")):
+    """The same LLM structural/rhetorical read used for the preset leaders,
+    run on the learner's own transcript so the two are directly comparable."""
+    return analyze_structure(transcript, speaker_label=speaker_label)
+
+
+@app.get("/api/random-topic")
+def api_random_topic(language: str = "en"):
+    """One random Table Topic (the same bank The Podium draws from) for the
+    learner to answer while trying to match a preset leader's structure."""
+    idx = random.randrange(len(TABLE_TOPICS))
+    return topic_for(idx, language)
 
 
 @app.get("/api/history")

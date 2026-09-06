@@ -17,7 +17,7 @@ with sync_playwright() as p:
     print("icon svgs on home:", pg.locator("[data-icon] svg").count())
 
     # --- session view: static ring, serif section titles, chip contrast ---
-    pg.locator('.mode-card[data-mode="practice"]').click()
+    pg.locator('#drillsGrid .mode-card[data-mode="practice"]').click()
     pg.wait_for_timeout(800)  # question loads
     pg.screenshot(path=f"{SHOT}/finish-stage.png")
     checks = pg.evaluate("""() => {

@@ -22,9 +22,10 @@ with sync_playwright() as p:
     # ---------- A. structure (real history present) ----------
     a = pg.evaluate("""() => {
       const vis = el => el && !el.classList.contains('hidden');
-      const featGrid = document.querySelector('.mode-grid');           // first grid = featured only
+      const onboard = document.getElementById('onboardGrid');
+      const featGrid = document.querySelector('[data-mode="muet_live"]').closest('.mode-grid');
       const drills = featGrid.nextElementSibling.id === 'progressCard'
-        ? document.querySelectorAll('.mode-grid')[1] : null;
+        ? document.querySelectorAll('.mode-grid')[2] : null;
       const order = [...document.getElementById('homeView').children].map(c =>
         c.id || c.className.split(' ')[0]);
       const cards = drills ? [...drills.querySelectorAll('.mode-card')].map(c => c.dataset.mode) : [];
@@ -33,6 +34,7 @@ with sync_playwright() as p:
       const focus = document.getElementById('homeFocus');
       return {
         sub: document.querySelector('.sub').textContent,
+        onboardGoals: [...onboard.querySelectorAll('.mode-card')].map(c => c.dataset.mode),
         featCards: featGrid.querySelectorAll('.mode-card').length,
         featIsLive: !!featGrid.querySelector('[data-mode="muet_live"]'),
         progressBetween: featGrid.nextElementSibling.id === 'progressCard'
@@ -48,10 +50,12 @@ with sync_playwright() as p:
       };
     }""")
     ok("Drill the delivery" in a["sub"] and "The Podium" in a["sub"], "A: sub is the journey line")
-    ok(a["featCards"] == 1 and a["featIsLive"], "A: first grid = The Podium room alone")
+    ok(a["onboardGoals"] == ["practice", "session", "speech_analysis", "bm_lisan"],
+       f"A: onboarding goal picker routes to the right modules ({a['onboardGoals']})")
+    ok(a["featCards"] == 1 and a["featIsLive"], "A: featured grid = The Podium room alone")
     ok(a["progressBetween"], "A: progress card sits between room and drills")
     ok("Build what the room measures" in a["drillsHead"], "A: drills section labelled")
-    ok(a["cards"] == ["session", "codeswitch", "bm_lisan", "practice", "speech_analysis"],
+    ok(a["cards"] == ["session", "bm_lisan", "practice", "speech_analysis"],
        f"A: drills order {a['cards']}")
     ok(a["warmW"] > a["sessW"] * 2, f"A: warm-up + speech-analysis span full rows ({a['warmW']} vs {a['sessW']})")
     ok(a["progressVisible"] and a["hintHidden"], "A: real history -> card shown, hint hidden")

@@ -185,9 +185,9 @@ with sync_playwright() as p:
     f.goto(f"{BASE}/", wait_until="networkidle")
     f.wait_for_timeout(300)
     ok(f.locator('a.navlink[href="/bm.html"]').count() == 0, "F: no dangling Belajar BM nav link on home")
-    ok(f.locator('.mode-card[data-mode="bm_lisan"]').count() == 1, "F: signposting drill card on home")
+    ok(f.locator('#drillsGrid .mode-card[data-mode="bm_lisan"]').count() == 1, "F: signposting drill card on home")
 
-    f.click('.mode-card[data-mode="practice"]')
+    f.click('#drillsGrid .mode-card[data-mode="practice"]')
     f.wait_for_function("() => document.getElementById('questionText').textContent.length > 10", timeout=15000)
     pr = f.evaluate("""() => ({
       nextShown: !document.getElementById('nextBtn').classList.contains('hidden'),
@@ -198,24 +198,18 @@ with sync_playwright() as p:
     ok(pr["nextShown"] and pr["dots"] == 0 and pr["langEnabled"] and pr["targetsHidden"],
        f"F: practice identical (next={pr['nextShown']} dots={pr['dots']} langFree={pr['langEnabled']})")
 
-    f.click("#backHome"); f.click('.mode-card[data-mode="session"]')
+    f.click("#backHome"); f.click('#drillsGrid .mode-card[data-mode="session"]')
     f.wait_for_function("""() => document.querySelectorAll('#progressRow .dot').length === 3
       && document.getElementById('nextBtn').classList.contains('hidden')
       && document.getElementById('questionText').textContent.length > 10""", timeout=15000)
     se = f.evaluate("""() => ({
       counter: document.getElementById('progressRow').textContent,
-      locked: [...document.querySelectorAll('#langPills button'), ...document.querySelectorAll('#personaPills button')].every(b => b.disabled),
+      langLocked: [...document.querySelectorAll('#langPills button')].every(b => b.disabled),
       nextHidden: document.getElementById('nextBtn').classList.contains('hidden'),
-      langStates: [...document.querySelectorAll('#langPills button')].map(b => b.disabled),
-      personaStates: [...document.querySelectorAll('#personaPills button')].map(b => b.disabled),
     })""")
-    ok("Question 1 of 3" in se["counter"] and se["locked"] and se["nextHidden"],
-       f"F: session identical ({se['counter'].strip()}, {se['langStates']}, {se['personaStates']})")
-    f.evaluate("document.getElementById('promptPlayer').pause()")
+    ok("Question 1 of 3" in se["counter"] and se["langLocked"] and se["nextHidden"],
+       f"F: session identical ({se['counter'].strip()}, langLocked={se['langLocked']})")
 
-    f.click("#backHome"); f.click('.mode-card[data-mode="codeswitch"]')
-    f.wait_for_function("""() => document.querySelectorAll('#progressRow .dot').length === 3
-      && document.getElementById('langHint').textContent.includes('answer in')""", timeout=15000)
     # NB: sync wrapper — an async wrapper around window.fetch makes Chromium/CDP
     # probe fetch(null) (a stray /null 404); sync passes the return through untouched.
     f.evaluate("window.__posts = []; window.__nativeFetch = window.fetch; const of_ = window.fetch;"
@@ -224,33 +218,26 @@ with sync_playwright() as p:
                "    const o = {}; for (const [k, v] of init.body.entries()) o[k] = (v && v.size !== undefined) ? 'BLOB' : v;"
                "    window.__posts.push({url: String(input), fields: o}); } } catch (e) {}"
                "  return of_.apply(window, arguments); };")
-    cs = f.evaluate("""() => ({
-      hint: document.getElementById('langHint').textContent,
-      langLocked: [...document.querySelectorAll('#langPills button')].every(b => b.disabled),
-      personaFree: [...document.querySelectorAll('#personaPills button')].every(b => !b.disabled),
-    })""")
-    ok("answer in English" in cs["hint"] and cs["langLocked"] and cs["personaFree"],
-       f"F: codeswitch identical ({cs['hint'].strip()})")
     f.evaluate("document.getElementById('promptPlayer').pause()")
     record_and_wait(f)
     posts = f.evaluate("window.__posts")
     # restore native fetch — capture window done, leave the page un-instrumented
     f.evaluate("window.fetch = window.__nativeFetch; delete window.__nativeFetch;")
-    cs_post = next((x for x in posts if "/api/practice" in x["url"]), None)
-    if cs_post:
-        fl = cs_post["fields"]
-        ok(fl.get("mode") == "codeswitch", f"F: codeswitch posts mode ({fl.get('mode')})")
-        ok(fl.get("expected_language") == "en" and fl.get("language") == "",
-           f"F: codeswitch posts expected_language=en, language empty ({fl.get('expected_language')}/{fl.get('language')!r})")
+    sess_post = next((x for x in posts if "/api/practice" in x["url"]), None)
+    if sess_post:
+        fl = sess_post["fields"]
+        ok(fl.get("mode") == "session", f"F: session posts mode ({fl.get('mode')})")
+        ok(fl.get("persona") == "coach", f"F: Maya (coach) is always the persona posted ({fl.get('persona')})")
         ok(isinstance(fl.get("audio"), str) and fl["audio"] == "BLOB" and fl.get("question"),
            "F: audio blob + question posted")
     else:
-        ok(False, f"F: codeswitch practice request captured ({posts})")
+        ok(False, f"F: session practice request captured ({posts})")
     replay_f = f.evaluate("""() => ({
       visible: !document.getElementById('replayBtn').classList.contains('hidden'),
       url: lastRecordingUrl,
     })""")
-    ok(replay_f["visible"] and str(replay_f["url"]).startswith("blob:"), "F: replay works in codeswitch too")
+    ok(replay_f["visible"] and str(replay_f["url"]).startswith("blob:"), "F: replay works in session mode too")
+    ok(f.locator('#personaPills').count() == 0, "F: no persona picker — Maya is the only lead")
 
     # synthetic 3-row session report + next-step + print hiding
     fr = f.evaluate("""() => {

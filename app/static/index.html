@@ -75,6 +75,18 @@
   .notes-list{ display:flex; flex-direction:column; gap:10px; }
   .notes-list p{ margin:0; font-size:0.95rem; line-height:1.6; font-weight:500; color:var(--text); }
   .notes-list p::before{ content:'—'; color:var(--berry); font-weight:650; margin-right:9px; }
+  .technique-item{ padding:14px 16px; border-radius:10px; background:var(--berry-soft); border:1px solid rgba(168,38,75,0.18); margin-bottom:10px; }
+  .technique-item:last-child{ margin-bottom:0; }
+  .technique-item .tname{ font-size:0.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--berry-2); display:block; margin-bottom:6px; }
+  .technique-item .tquote{ margin:0 0 6px; font-style:italic; color:var(--text-2); font-size:0.92rem; }
+  .technique-item .tnote{ margin:0; font-size:0.88rem; color:var(--text); }
+  .preset-card{ text-align:left; }
+  .preset-card h2{ font-size:1.05rem; }
+  .preset-card p{ font-size:0.85rem; }
+  .mode-grid.compact{ grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
+  .goal-card{ text-align:left; }
+  .goal-card h2{ font-size:1rem; }
+  .goal-card p{ font-size:0.84rem; }
 
   .lang-badge{ display:inline-flex; align-items:center; gap:3px; font-size:0.8em; }
   .lang-badge svg{ width:12px; height:12px; }
@@ -148,6 +160,32 @@
 
   <p class="baseline-hint hidden" id="baselineHint">New here? <button class="hint-btn" id="baselineBtn">Start with a 60-second baseline →</button></p>
 
+  <div class="card" id="onboardCard" style="margin-bottom:22px;">
+    <div class="section-head"><span class="section-title">What do you want to improve?</span></div>
+    <div class="mode-grid compact" id="onboardGrid" style="margin-top:10px;">
+      <button class="mode-card goal-card" data-mode="practice">
+        <div class="icon" data-icon="target"></div>
+        <h2>Confidence</h2>
+        <p>Warm up with one open question, no structure — a low-pressure place to start.</p>
+      </button>
+      <button class="mode-card goal-card" data-mode="session">
+        <div class="icon" data-icon="clipboard"></div>
+        <h2>Interviews</h2>
+        <p>Three adaptive questions, scored like a real panel round.</p>
+      </button>
+      <button class="mode-card goal-card" data-mode="speech_analysis">
+        <div class="icon" data-icon="cap"></div>
+        <h2>Structure</h2>
+        <p>See how Obama or Mahathir build an argument, then try it yourself.</p>
+      </button>
+      <button class="mode-card goal-card" data-mode="bm_lisan">
+        <div class="icon" data-icon="spark"></div>
+        <h2>Bahasa Malaysia</h2>
+        <p>Practice signposting phrases live — "pada pendapat saya", "sebagai contoh".</p>
+      </button>
+    </div>
+  </div>
+
   <div class="mode-grid">
     <button class="mode-card featured" data-mode="muet_live">
       <div class="feat-body">
@@ -189,19 +227,12 @@
     <span class="muted">every attempt feeds the same trajectory</span>
   </div>
 
-  <div class="mode-grid" style="margin-top:14px;">
+  <div class="mode-grid" id="drillsGrid" style="margin-top:14px;">
     <button class="mode-card" data-mode="session">
       <span class="badge badge-good">3 questions</span>
       <div class="icon" data-icon="clipboard"></div>
       <h2>Mock interview</h2>
       <p>Three questions with adaptive follow-ups that quote what you actually said, then a scored report card you can export.</p>
-    </button>
-
-    <button class="mode-card" data-mode="codeswitch">
-      <span class="badge">Bilingual</span>
-      <div class="icon" data-icon="shuffle"></div>
-      <h2>Code-Switch Challenge</h2>
-      <p>The interviewer alternates English and Bahasa Malaysia. We detect which language you actually answered in.</p>
     </button>
 
     <button class="mode-card" data-mode="bm_lisan">
@@ -222,8 +253,8 @@
     <button class="mode-card wide" data-mode="speech_analysis">
       <div class="icon" data-icon="spark"></div>
       <div class="warm-copy">
-        <h2>Learn from a real speech</h2>
-        <p>Paste a YouTube link of a speech — see exactly how they spoke (pace, pauses, clarity), then try matching it yourself.</p>
+        <h2>Learn from a world leader</h2>
+        <p>Pick Barack Obama or Tun Dr Mahathir Mohamad — see exactly how they structure and deliver a speech, then try matching them yourself.</p>
       </div>
     </button>
   </div>
@@ -237,10 +268,6 @@
       <div class="field">
         <span class="field-label">Language</span>
         <div class="segmented" id="langPills"></div>
-      </div>
-      <div class="field">
-        <span class="field-label">Examiner</span>
-        <div class="segmented" id="personaPills"></div>
       </div>
     </div>
   </div>
@@ -383,17 +410,13 @@
     <button class="btn btn-ghost" id="speechBack">← Back</button>
   </div>
 
-  <h1 class="h-hero" style="font-size:2rem;">Learn from a real speech</h1>
-  <p class="sub">Paste a YouTube link — see exactly how they spoke, measured the same way every answer here is measured, then try matching it yourself.</p>
+  <h1 class="h-hero" style="font-size:2rem;">Learn from a world leader</h1>
+  <p class="sub">Pick a speaker — see exactly how they structure and deliver a speech, measured the same way every answer here is measured — then answer a topic of your own and try to match them.</p>
 
-  <div class="card" id="speechInputCard" style="margin-top:22px;">
-    <div class="section-head"><span class="section-title">Paste a link</span></div>
-    <div class="row" style="margin-top:6px;">
-      <input type="text" id="speechUrl" placeholder="https://www.youtube.com/watch?v=…"
-        style="flex:1; min-width:220px; padding:12px 14px; border-radius:10px; border:1px solid var(--rule); background:var(--surface); font-family:inherit; font-size:0.95rem; color:var(--text);">
-      <button class="btn btn-primary" id="speechAnalyzeBtn"><span class="btn-icon" data-icon="spark"></span> Analyze</button>
-    </div>
-    <p class="muted" id="speechStatus" style="margin-top:10px;">We measure the first 60 seconds — pace, filler words, pauses, clarity. The audio is discarded right after; only the numbers and transcript stay.</p>
+  <div class="card" id="speechPresetCard" style="margin-top:22px;">
+    <div class="section-head"><span class="section-title">Choose a speaker</span></div>
+    <div class="mode-grid compact" id="presetGrid" style="margin-top:10px;"></div>
+    <p class="muted" id="speechStatus" style="margin-top:14px;"></p>
   </div>
 
   <div class="stack hidden" id="speechReport" style="margin-top:20px;">
@@ -417,13 +440,23 @@
     </div>
 
     <div class="card">
-      <div class="section-head"><span class="section-title">Now try it yourself</span></div>
-      <p class="sub" style="margin-top:0;">Speak for a moment on the same topic — we'll measure your pace, fillers, pauses and clarity the same way.</p>
+      <div class="section-head"><span class="section-title">How they structured it</span></div>
+      <div id="speechTechniques"></div>
+      <p class="muted" style="margin-top:14px; margin-bottom:6px;">What's missing, even from a great speaker:</p>
+      <div class="notes-list" id="speechGaps"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-head"><span class="section-title">Your topic</span></div>
+      <div class="question-text" id="mimicTopicText" style="font-size:1.15rem;">Loading a topic…</div>
+      <p class="muted" id="mimicHint" style="margin-top:10px;"></p>
       <div class="row" style="margin-top:14px;">
         <button class="btn btn-primary" id="mimicMicBtn"><span class="btn-icon" data-icon="mic"></span> Start speaking</button>
       </div>
       <p class="muted" id="mimicCaption" style="margin-top:10px;"></p>
       <div class="metric-grid hidden" id="mimicMetricGrid" style="margin-top:18px;"></div>
+      <div id="mimicTechniques" style="margin-top:14px;"></div>
+      <div class="notes-list hidden" id="mimicGaps" style="margin-top:10px;"></div>
     </div>
 
     <div class="card hidden" id="compareCard">
@@ -442,16 +475,15 @@
 
 <script>
 const SESSION_LENGTH = 3;
-const CODESWITCH_SEQUENCE = ['en','ms','en'];
 
 let currentLanguage='en', currentPersona='coach', currentPrompt='', currentCategory='';
-let mode='practice', sessionResults=[], personasByCode={}, codeswitchIndex=0;
+let mode='practice', sessionResults=[], personasByCode={};
 let mediaRecorder=null, recordedChunks=[], isSubmitting=false;
 let lastRecordingUrl=null;
 let bmTheme=null, bmTargets=[], bmThemeId=null;
 
 /* modes that run a fixed sequence of questions ending in a report */
-const isSequenced = () => mode==='session'||mode==='codeswitch'||mode==='bm_lisan';
+const isSequenced = () => mode==='session'||mode==='bm_lisan';
 const sessionLen = () => mode==='bm_lisan' ? 2 : SESSION_LENGTH;
 
 /* the guided next step — shared by the report and the home progress card */
@@ -466,7 +498,7 @@ const FOCUS_LABELS={pacing:'pacing', fillers:'filler words', hesitation:'hesitat
 
 const $ = id => document.getElementById(id);
 const homeView=$('homeView'), sessionView=$('sessionView'), reportView=$('reportView'), speechView=$('speechView');
-const langPillsEl=$('langPills'), personaPillsEl=$('personaPills'), progressRow=$('progressRow');
+const langPillsEl=$('langPills'), progressRow=$('progressRow');
 const questionText=$('questionText'), categoryChip=$('categoryChip'), langHint=$('langHint');
 const orbWrap=$('orbWrap'), micBtn=$('micBtn'), micCaption=$('micCaption');
 const analysisEl=$('analysis'), sessionNextBtn=$('sessionNextBtn'), nextBtn=$('nextBtn'), hearBtn=$('hearBtn');
@@ -512,23 +544,20 @@ async function loadLanguages(){
   if(langs.length) currentLanguage=langs[0].code;
 }
 async function loadPersonas(){
+  // Maya is always the lead coach now — no picker, just populate the
+  // lookup the session summary uses to name the examiner.
   const ps=await (await fetch('/api/personas')).json();
   personasByCode=Object.fromEntries(ps.map(p=>[p.code,p]));
-  personaPillsEl.innerHTML='';
-  ps.forEach((p,i)=>{ const b=document.createElement('button'); b.className=i===0?'active':''; b.textContent=p.name;
-    b.title=p.label; b.onclick=()=>{ currentPersona=p.code; setActive(personaPillsEl,b); setAvatarPersona(p.code); }; personaPillsEl.appendChild(b); });
-  if(ps.length) currentPersona=ps[0].code;
+  currentPersona='coach';
   setAvatarPersona(currentPersona);
 }
 function lockLang(l){ [...langPillsEl.children].forEach(b=>b.disabled=l); }
-function lockAll(l){ [...langPillsEl.children,...personaPillsEl.children].forEach(b=>b.disabled=l); }
 function setActiveLang(code){ [...langPillsEl.children].forEach(b=>b.classList.toggle('active', b.dataset.code===code)); }
 
 async function startMode(m, themeId){
-  mode=m; sessionResults=[]; codeswitchIndex=0;
+  mode=m; sessionResults=[];
   analysisEl.classList.add('hidden');
-  lockAll(m==='session'); lockLang(isSequenced());
-  if(m==='codeswitch') currentLanguage=CODESWITCH_SEQUENCE[0];
+  lockLang(isSequenced());
   if(m==='bm_lisan'){
     currentLanguage='ms'; setActiveLang('ms');
     bmThemeId = themeId || BM_THEMES[0].id;
@@ -548,9 +577,7 @@ function updateProgress(){
   if(!isSequenced()){ progressRow.innerHTML=''; return; }
   const n=sessionLen();
   const dots=Array.from({length:n},(_,i)=>`<span class="dot ${i<sessionResults.length?'done':(i===sessionResults.length?'current':'')}"></span>`).join('');
-  const note = mode==='codeswitch' ? 'language switches each turn'
-    : mode==='bm_lisan' ? 'Bahasa Malaysia · guna frasa sasaran'
-    : 'language & examiner locked';
+  const note = mode==='bm_lisan' ? 'Bahasa Malaysia · guna frasa sasaran' : 'language locked';
   progressRow.innerHTML=`<div class="progress-dots">${dots}<span class="muted" style="margin-left:8px">Question ${Math.min(sessionResults.length+1,n)} of ${n}</span></div><span class="muted">${note}</span>`;
 }
 
@@ -565,7 +592,7 @@ async function loadPrompt(){
   const d=await (await fetch(`/api/prompt?language=${currentLanguage}`)).json();
   currentPrompt=d.text; currentCategory=d.category;
   questionText.textContent=d.text; categoryChip.textContent=d.category;
-  langHint.innerHTML = mode==='codeswitch' ? `<span class="btn-icon" style="width:12px;height:12px;vertical-align:-1px">${iconSvg('shuffle')}</span> answer in ${currentLanguage==='ms'?'Bahasa Malaysia':'English'}` : '';
+  langHint.innerHTML = '';
   updateProgress();
 }
 /* BM questions come from the lesson theme, not the prompt bank — the targets ride along */
@@ -597,14 +624,13 @@ async function loadFollowup(prev){
   const d=await (await fetch('/api/next-question',{method:'POST',body:f})).json();
   currentPrompt=d.text; currentCategory=d.category;
   questionText.textContent=d.text; categoryChip.textContent=d.category;
-  langHint.innerHTML = mode==='codeswitch' ? `<span class="btn-icon" style="width:12px;height:12px;vertical-align:-1px">${iconSvg('shuffle')}</span> answer in ${currentLanguage==='ms'?'Bahasa Malaysia':'English'}` : '';
+  langHint.innerHTML = '';
   setAvatar('idle'); updateProgress();
 }
 nextBtn.onclick=loadPrompt;
 sessionNextBtn.onclick=()=>{
   if(sessionResults.length>=sessionLen()){ showReport(); return; }
   if(mode==='bm_lisan'){ loadPrompt(); return; }
-  if(mode==='codeswitch'){ codeswitchIndex=Math.min(codeswitchIndex+1,CODESWITCH_SEQUENCE.length-1); currentLanguage=CODESWITCH_SEQUENCE[codeswitchIndex]; }
   loadFollowup(sessionResults[sessionResults.length-1]);
 };
 hearBtn.onclick=()=>{ const p=$('promptPlayer');
@@ -665,8 +691,7 @@ async function submitAttempt(blob){
   const f=new FormData();
   f.append('audio',blob,'attempt.webm'); f.append('question',currentPrompt); f.append('category',currentCategory);
   f.append('mode',mode);
-  f.append('language', mode==='codeswitch'?'':currentLanguage);
-  if(mode==='codeswitch') f.append('expected_language',currentLanguage);
+  f.append('language', currentLanguage);
   f.append('persona',currentPersona);
   try{
     const res=await fetch('/api/practice',{method:'POST',body:f});
@@ -749,9 +774,7 @@ function renderAnalysis(d){
   const chip=(t,l)=>`<span class="chip ${l}">${t}</span>`;
   chips.innerHTML = chip(`Structure: ${d.content_structure}`,d.content_structure)
     + chip(`Specificity: ${d.content_specificity}`,d.content_specificity)
-    + chip(`Relevance: ${d.content_relevance}`,d.content_relevance)
-    + (d.switched_correctly===true?chip(`Switched language correctly`,'high'):'')
-    + (d.switched_correctly===false?chip(`Answered in the wrong language`,'low'):'');
+    + chip(`Relevance: ${d.content_relevance}`,d.content_relevance);
 
   // BM target phrases — did the taught phrases actually come out? display-only, never scored
   const norm = s => (s||'').toLowerCase().replace(/[.,!?;:"'’‘()]/g,'').replace(/\s+/g,' ').trim();
@@ -778,8 +801,7 @@ function renderAnalysis(d){
     sessionResults.push({question:currentPrompt,category:currentCategory,transcript:d.transcript,
       wpm:d.wpm,pace_label:d.pace_label,filler_count:d.filler_count,clarity_pct:d.clarity_pct,
       pause_count:d.pause_count,content_score:d.content_score,score,
-      expected_language:mode==='codeswitch'?currentLanguage:null,
-      detected_language:d.detected_language,switched_correctly:d.switched_correctly,
+      detected_language:d.detected_language,
       phraseHits});
     updateProgress();
     sessionNextBtn.textContent = sessionResults.length>=sessionLen()?'See report →':'Next question →';
@@ -799,7 +821,7 @@ function scoreAttempt(d){
 /* ---------- report ---------- */
 function showReport(){
   show(reportView);
-  lockAll(false);
+  lockLang(false);
   const avg=k=>sessionResults.reduce((s,r)=>s+r[k],0)/sessionResults.length;
   const overall=Math.round(avg('score'));
 
@@ -824,9 +846,8 @@ function showReport(){
     metricCard({label:'Avg content',value:Math.round(avg('content_score')),note:'structure & relevance'});
 
   $('reportRows').innerHTML = sessionResults.map((r,i)=>{
-    const badge = r.expected_language ? ` <span class="lang-badge ${r.switched_correctly?'ok':'miss'}">${iconSvg(r.switched_correctly?'check':'cross')} ${r.expected_language==='ms'?'BM':'EN'}</span>` : '';
     const frasa = r.phraseHits ? ` <span class="lang-badge">${iconSvg(r.phraseHits.split('/')[0]>0?'check':'cross')} frasa ${r.phraseHits}</span>` : '';
-    return `<tr><td class="qcell">${i+1}. ${r.question}${badge}${frasa}</td><td>${r.wpm}</td><td>${r.filler_count}</td><td>${r.pause_count}</td><td>${r.clarity_pct}%</td><td>${r.content_score}</td></tr>`;
+    return `<tr><td class="qcell">${i+1}. ${r.question}${frasa}</td><td>${r.wpm}</td><td>${r.filler_count}</td><td>${r.pause_count}</td><td>${r.clarity_pct}%</td><td>${r.content_score}</td></tr>`;
   }).join('');
 
   const dims=[
@@ -958,8 +979,56 @@ $('printReportBtn').onclick=()=>window.print();
 $('restartBtn').onclick=()=>{ show(sessionView); startMode(mode, bmThemeId); };
 
 /* ---------- learn from a speech ---------- */
-let lastSpeechAnalysis=null, lastMimicAnalysis=null;
+let lastSpeechAnalysis=null, lastMimicAnalysis=null, lastMimicStructure=null, lastTopic=null;
 let mimicRecorder=null, mimicChunks=[], mimicStream=null;
+
+function renderTechniques(containerId, techniques){
+  const el=$(containerId);
+  if(!techniques||!techniques.length){ el.innerHTML='<p class="muted">No clear named technique detected in this clip.</p>'; return; }
+  el.innerHTML=techniques.map(t=>`
+    <div class="technique-item">
+      <span class="tname">${t.name}</span>
+      <p class="tquote">“${t.quote}”</p>
+      <p class="tnote">${t.note||''}</p>
+    </div>`).join('');
+}
+function renderGaps(containerId, gaps){
+  const el=$(containerId);
+  if(!gaps||!gaps.length){ el.innerHTML=''; el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  el.innerHTML=gaps.map(g=>`<p>${g}</p>`).join('');
+}
+
+async function loadSpeechPresets(){
+  const presets=await (await fetch('/api/speech-presets')).json();
+  $('presetGrid').innerHTML=presets.map(p=>`
+    <button class="mode-card preset-card" data-preset="${p.id}">
+      <div class="icon" data-icon="cap"></div>
+      <h2>${p.name}</h2>
+      <p>${p.title}<br><span class="muted">${p.clip_label}</span></p>
+    </button>`).join('');
+  document.querySelectorAll('#presetGrid .mode-card').forEach(card=>{
+    card.onclick=()=>pickPreset(card.dataset.preset);
+  });
+}
+
+async function pickPreset(id){
+  document.querySelectorAll('#presetGrid .mode-card').forEach(c=>c.disabled=true);
+  $('speechStatus').textContent='Fetching and transcribing the speech… this can take up to a minute the first time.';
+  $('speechReport').classList.add('hidden');
+  try{
+    const f=new FormData(); f.append('preset',id);
+    const res=await fetch('/api/analyze-speech',{method:'POST',body:f});
+    if(!res.ok){
+      let msg='Could not analyze that clip.';
+      try{ msg=(await res.json()).detail||msg; }catch(e){}
+      throw new Error(msg);
+    }
+    renderSpeechReport(await res.json());
+    $('speechStatus').textContent='';
+  }catch(e){ $('speechStatus').textContent=e.message; }
+  document.querySelectorAll('#presetGrid .mode-card').forEach(c=>c.disabled=false);
+}
 
 function renderTimelineInto(tlId,axisId,segments,duration){
   const tl=$(tlId), axis=$(axisId);
@@ -1000,39 +1069,38 @@ function deliveryMetricGrid(d){
 
 function renderSpeechReport(d){
   lastSpeechAnalysis=d;
-  $('speechStatus').textContent='';
-  $('speechTitle').textContent=d.title;
-  $('speechMeta').textContent=`${d.duration_s}s clip of ${d.source_duration_s?Math.round(d.source_duration_s/60)+' min':'?'} original · detected ${d.detected_language==='ms'?'Bahasa Malaysia':'English'}`;
+  $('speechTitle').textContent=`${d.name} — ${d.leader_title}`;
+  $('speechMeta').textContent=`${d.clip_label} · ${d.duration_s}s clip of ${d.source_duration_s?Math.round(d.source_duration_s/60)+' min':'?'} original`;
   $('speechMetricGrid').innerHTML=deliveryMetricGrid(d);
   renderTimelineInto('speechTimeline','speechTimelineAxis', d.segments, d.duration_s);
   $('speechTranscript').textContent = d.transcript || '(nothing recognised)';
+  const st=d.structure||{techniques:[],gaps:[]};
+  renderTechniques('speechTechniques', st.techniques);
+  renderGaps('speechGaps', st.gaps);
   $('speechReport').classList.remove('hidden');
   $('compareCard').classList.add('hidden');
   $('mimicMetricGrid').classList.add('hidden');
+  $('mimicTechniques').innerHTML='';
+  $('mimicGaps').classList.add('hidden');
   $('mimicCaption').textContent='';
   $('mimicMicBtn').disabled=false;
   $('mimicMicBtn').innerHTML='<span class="btn-icon" data-icon="mic"></span> Start speaking';
-  lastMimicAnalysis=null;
+  lastMimicAnalysis=null; lastMimicStructure=null;
+  loadRandomTopic(d);
 }
 
-$('speechAnalyzeBtn').onclick=async()=>{
-  const url=$('speechUrl').value.trim();
-  if(!url){ $('speechStatus').textContent='Paste a YouTube link first.'; return; }
-  $('speechAnalyzeBtn').disabled=true;
-  $('speechStatus').textContent='Fetching and transcribing the speech… this can take up to a minute.';
-  $('speechReport').classList.add('hidden');
+async function loadRandomTopic(speaker){
+  $('mimicTopicText').textContent='Loading a topic…';
   try{
-    const f=new FormData(); f.append('url',url); f.append('clip_seconds','60');
-    const res=await fetch('/api/analyze-speech',{method:'POST',body:f});
-    if(!res.ok){
-      let msg='Could not analyze that link.';
-      try{ msg=(await res.json()).detail||msg; }catch(e){}
-      throw new Error(msg);
-    }
-    renderSpeechReport(await res.json());
-  }catch(e){ $('speechStatus').textContent=e.message; }
-  $('speechAnalyzeBtn').disabled=false;
-};
+    const t=await (await fetch('/api/random-topic?language=en')).json();
+    lastTopic=t;
+    $('mimicTopicText').textContent=t.question;
+    const names=(speaker.structure && speaker.structure.techniques || []).map(x=>x.name);
+    $('mimicHint').textContent=names.length
+      ? `Try structuring your answer the way ${speaker.name} did — reach for ${names.join(', ')}.`
+      : `Answer in your own words — we'll measure your structure the same way.`;
+  }catch(e){ $('mimicTopicText').textContent='Could not load a topic — try again.'; }
+}
 
 function renderMimicReport(d){
   $('mimicMetricGrid').innerHTML=deliveryMetricGrid(d);
@@ -1058,6 +1126,13 @@ function renderCompare(){
     : `You spoke ${Math.abs(wpmDiff)} wpm slower than them — a bit more energy would close the gap.`);
   if(m.filler_count>s.filler_count) notes.push(`They used ${s.filler_count} filler word${s.filler_count===1?'':'s'} to your ${m.filler_count} — notice how comfortable they are with silence instead.`);
   if(m.pause_count<s.pause_count) notes.push(`They paused ${s.pause_count} time${s.pause_count===1?'':'s'} deliberately; you paused ${m.pause_count} — a practiced pause reads as confidence, not hesitation.`);
+
+  const theirNames=(s.structure&&s.structure.techniques||[]).map(t=>t.name);
+  const yourNames=(lastMimicStructure&&lastMimicStructure.techniques||[]).map(t=>t.name);
+  const shared=theirNames.filter(n=>yourNames.includes(n));
+  const missed=theirNames.filter(n=>!yourNames.includes(n));
+  if(shared.length) notes.push(`You both used ${shared.join(', ')} — that's a real match in structure, not just delivery.`);
+  if(missed.length) notes.push(`${s.name} used ${missed.join(', ')} that you didn't reach for this time — worth trying next attempt.`);
   if(!notes.length) notes.push('Your delivery numbers are close to theirs on every measure — a strong match.');
   $('compareTakeaway').innerHTML = notes.map(t=>`<p>${t}</p>`).join('');
   $('compareCard').classList.remove('hidden');
@@ -1066,16 +1141,24 @@ function renderCompare(){
 async function submitMimicAttempt(blob){
   const f=new FormData();
   f.append('audio',blob,'attempt.webm');
-  f.append('question', lastSpeechAnalysis ? `Speak about the same topic as: ${lastSpeechAnalysis.title}` : 'Speak on any topic');
-  f.append('category','Speech mimic');
+  f.append('question', lastTopic ? lastTopic.question : 'Speak on any topic');
+  f.append('category', lastSpeechAnalysis ? `Structured like ${lastSpeechAnalysis.name}` : 'Speech mimic');
   f.append('mode','speech_mimic');
-  f.append('language', (lastSpeechAnalysis && lastSpeechAnalysis.detected_language) || currentLanguage);
+  f.append('language', currentLanguage);
   f.append('persona',currentPersona);
   try{
     const res=await fetch('/api/practice',{method:'POST',body:f});
     if(!res.ok) throw new Error('failed');
     lastMimicAnalysis=await res.json();
     renderMimicReport(lastMimicAnalysis);
+    $('mimicCaption').textContent='Reading your structure…';
+    const sf=new FormData();
+    sf.append('transcript', lastMimicAnalysis.transcript||'');
+    sf.append('speaker_label','you');
+    const sres=await fetch('/api/analyze-structure',{method:'POST',body:sf});
+    lastMimicStructure = sres.ok ? await sres.json() : {techniques:[],gaps:[]};
+    renderTechniques('mimicTechniques', lastMimicStructure.techniques);
+    renderGaps('mimicGaps', lastMimicStructure.gaps);
     renderCompare();
     $('mimicCaption').textContent='';
   }catch(e){ $('mimicCaption').textContent='Something went wrong analysing that — try again.'; }
@@ -1105,11 +1188,12 @@ $('mimicMicBtn').onclick=async()=>{
 
 hydrateIcons();
 loadHistory();
+loadSpeechPresets();
 Promise.all([loadLanguages(),loadPersonas()]).then(()=>{
   const params=new URLSearchParams(location.search);
   const m=params.get('mode');
   if(m){
-    // deep links: the exam report's drill buttons land here as /?mode=practice|session|codeswitch,
+    // deep links: the exam report's drill buttons land here as /?mode=practice|session,
     // the signposting drill as /?mode=bm_lisan&theme=<id>
     show(sessionView);
     startMode(m, params.get('theme'));

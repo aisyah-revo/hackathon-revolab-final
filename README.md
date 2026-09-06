@@ -41,23 +41,31 @@ it live*:
   `app/discussion.py`; the report gives a CEFR-style estimate (A1–C1) —
   labelled an estimate everywhere, since real exams are marked by trained
   human examiners.
-- **Latihan** (`/?mode=practice`, plus the Mock Interview and Code-Switch
-  Challenge drills) — solo practice: record an answer, get an instant scored
-  breakdown (pace, fillers, pauses, clarity, content), with adaptive
-  follow-ups and a spoken coach. The Malay signposting drill (`bm_lisan`)
+- **Latihan** (`/?mode=practice`, plus the Mock Interview drill) — solo
+  practice: record an answer, get an instant scored breakdown (pace,
+  fillers, pauses, clarity, content), with adaptive follow-ups and a spoken
+  coach. The Malay signposting drill (`bm_lisan`)
   lives in this same family: answer an impromptu Malay opinion question and
   see whether you signposted it — "pada pendapat saya", "sebagai contoh" —
   checked against what Revolab STT actually heard. So does **Learn from a
-  real speech**: paste a YouTube link of any famous speech and its opening
-  clip goes through the exact same Revolab STT ruler — Steve Jobs' pace,
-  pauses and fillers, measured the way yours are (`app/speech_analysis.py`;
-  only the transcript and numbers are kept, the audio is discarded).
+  world leader**: pick Barack Obama or Tun Dr Mahathir Mohamad, and a
+  hand-picked clip of theirs goes through the exact same Revolab STT ruler —
+  pace, pauses, fillers, measured the way yours are — plus a local-vLLM
+  structural read naming real rhetorical techniques (rule of three,
+  anaphora, concession-then-rebuttal…), each backed by a quote checked
+  verbatim against the transcript (`app/speech_analysis.py` +
+  `app/rhetoric_analysis.py`; only the transcript and numbers are kept, the
+  audio is discarded). Then answer a random Table Topic yourself for a
+  them-vs-you comparison on delivery and structure.
 - **Laporan** — every scored pass (practice or club meeting) lands in
   history and draws the trajectory on the home page, so progress is visible,
   not felt.
 
-All modes share the same persona system (Coach Maya / Mr. Rahman, English or
-Bahasa Malaysia) and the same analytics.
+Coach Maya leads every solo drill (no persona picker — one warm, consistent
+coach), in either English or Bahasa Malaysia, and all modes share the same
+analytics. A home-page onboarding picker ("What do you want to improve?")
+routes a new learner straight to the matching drill by goal instead of a
+flat grid of cards.
 
 ## What it uses Revolab for
 

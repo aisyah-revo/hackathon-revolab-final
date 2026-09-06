@@ -91,18 +91,23 @@ identity is speech practice.
 
 1. **Latihan** (`/?mode=practice`) — solo drill: record → instant scored
    breakdown → adaptive follow-up. Includes Mock Interview (3 adaptive
-   questions), Code-Switch Challenge (examiner alternates languages,
-   detected not guessed), a Malay signposting drill (answer an
+   questions), a Malay signposting drill (answer an
    impromptu opinion question, checked against whether you said "pada
    pendapat saya", "sebagai contoh" — the one part of the old BM lesson
    that survived, because it's real STT-scored speech), and **Learn from a
-   real speech** — paste a YouTube link, the opening clip is fetched
-   (ranged download, never the whole video), transcribed by Revolab STT,
-   and measured on the exact same pace/filler/pause/clarity ruler; then
-   record your own attempt on the same topic and get a them-vs-you
-   comparison table with deterministic takeaways (`app/speech_analysis.py`
-   — the original audio is discarded the moment the request returns, only
-   the transcript and numbers persist)
+   world leader** — pick one of two fixed presets, Barack Obama (2017
+   Farewell Address) or Tun Dr Mahathir Mohamad (2019 UN General Assembly);
+   a hand-picked clip is fetched (ranged download, never the whole video,
+   cached after the first request), transcribed by Revolab STT, measured
+   on the same pace/filler/pause/clarity ruler, and read for structure by
+   the local vLLM — named techniques (rule of three, anaphora, concession-
+   then-rebuttal…) each backed by a quote checked verbatim against the real
+   transcript before it's shown, plus the biggest structural gap even a
+   great speaker left. Then answer a random Table Topic yourself and get a
+   them-vs-you comparison on both delivery and structure
+   (`app/speech_analysis.py` + `app/rhetoric_analysis.py` — the original
+   audio is discarded the moment the request returns, only the transcript
+   and numbers persist)
 2. **The Podium** (`/live.html`) — the flagship live meeting described above
 3. **Laporan** — every scored pass (drill or meeting) persists to SQLite
    and draws one trajectory on the home page (level over time, streak,
@@ -149,6 +154,10 @@ identity is speech practice.
   Revolab voice, each with a defined job, driven by one state machine
 - Genuinely bilingual: BM and English are equal citizens — same room, same
   roles, same metrics, not a settings flag
+- One lead coach, one clear front door: Coach Maya runs every solo drill
+  (no persona picker to choose from), and a home-page "What do you want to
+  improve?" picker routes a new learner straight to the matching drill by
+  goal instead of a flat grid of cards to decode
 
 ## 9. Status / evidence on hand
 
