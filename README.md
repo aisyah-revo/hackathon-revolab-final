@@ -63,10 +63,17 @@ it live*:
 
 Coach Maya leads every solo drill (no persona picker — one warm, consistent
 coach), in either English or Bahasa Malaysia, and all modes share the same
-analytics. A 2-step home-page onboarding wizard — which language, then what
-to improve (cut filler words, structure your sentences, handle interview
-questions) — routes a new learner straight into the matching drill with the
-right language already set, instead of a flat grid of cards to decode.
+analytics. **Onboarding is the front door** (`#onboardView`): a 2-step
+wizard — which language, then what to improve (cut filler words, structure
+your sentences, handle interview questions) — is the first thing a new
+visitor sees, before the home page. Answering both questions lands on home
+with the matching drill visibly highlighted ("Recommended for you") and the
+right language already set — never launched straight into a recording, so a
+first-time visitor sees the whole product before committing to speak.
+Returning visitors skip it entirely: completing the wizard (or tapping
+"Skip for now") sets a `localStorage` flag, checked on every load, so
+onboarding only ever shows once per browser. A deep link (`?mode=...`, from
+a report's drill button) always bypasses it too.
 
 ## What it uses Revolab for
 

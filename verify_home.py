@@ -1,4 +1,5 @@
-"""Verify the restructured home: destination + drills, baseline hint, focus-area coach."""
+"""Verify the front door (onboarding) and the restructured home: destination
++ drills, baseline hint, focus-area coach."""
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -19,28 +20,54 @@ with sync_playwright() as p:
     pg.goto(f"{BASE}/", wait_until="networkidle")
     pg.wait_for_timeout(500)
 
+    # ---------- A0. onboarding is the front door — shown first, by default ----------
+    a0 = pg.evaluate("""() => {
+      const vis = el => el && !el.classList.contains('hidden');
+      return {
+        onboardVisible: vis(document.getElementById('onboardView')),
+        homeHidden: !vis(document.getElementById('homeView')),
+        sub: document.querySelector('.sub').textContent,
+        step1Visible: vis(document.getElementById('onboardStep1')),
+        step2Hidden: !vis(document.getElementById('onboardStep2')),
+      };
+    }""")
+    ok(a0["onboardVisible"] and a0["homeHidden"], "A0: a brand-new visit shows onboarding, not home")
+    ok("Two quick questions" in a0["sub"], f"A0: onboarding intro is the first thing on the page ({a0['sub']!r})")
+    ok(a0["step1Visible"] and a0["step2Hidden"],
+       "A0: onboarding opens on step 1 (language), step 2 (goal) hidden until answered")
+    pg.screenshot(path=f"{SHOT}/onboard-front-door.png", full_page=True)
+
+    m = b.new_page(viewport={"width": 450, "height": 900})
+    m.goto(f"{BASE}/", wait_until="networkidle"); m.wait_for_timeout(400)
+    m.screenshot(path=f"{SHOT}/onboard-front-door-mobile.png", full_page=True)
+    ok(m.evaluate("() => document.documentElement.scrollWidth <= 451"),
+       "A0: onboarding fits mobile width, no horizontal overflow")
+    m.close()
+
+    # skip past onboarding on the main page — the rest of section A exercises home
+    pg.click("#onboardSkip")
+    pg.wait_for_timeout(400)
+
     # ---------- A. structure (real history present) ----------
     a = pg.evaluate("""() => {
       const vis = el => el && !el.classList.contains('hidden');
       const featGrid = document.querySelector('[data-mode="muet_live"]').closest('.mode-grid');
       const drills = featGrid.nextElementSibling.id === 'progressCard'
         ? document.querySelectorAll('.mode-grid')[2] : null;
-      const order = [...document.getElementById('homeView').children].map(c =>
-        c.id || c.className.split(' ')[0]);
       const cards = drills ? [...drills.querySelectorAll('.mode-card')].map(c => c.dataset.mode) : [];
       const warm = document.querySelector('.mode-card.warmup');
       const sess = drills ? drills.querySelector('.mode-card[data-mode="session"]') : null;
       const focus = document.getElementById('homeFocus');
       return {
-        sub: document.querySelector('.sub').textContent,
-        onboardStep1Visible: vis(document.getElementById('onboardStep1')),
-        onboardStep2Hidden: !vis(document.getElementById('onboardStep2')),
+        onboardHidden: !vis(document.getElementById('onboardView')),
+        homeVisible: vis(document.getElementById('homeView')),
+        sub: document.querySelector('#homeView .sub').textContent,
         featCards: featGrid.querySelectorAll('.mode-card').length,
         featIsLive: !!featGrid.querySelector('[data-mode="muet_live"]'),
         progressBetween: featGrid.nextElementSibling.id === 'progressCard'
           && document.querySelector('.drills-head').nextElementSibling === drills,
         drillsHead: document.querySelector('.drills-head').textContent.trim(),
-        cards, order,
+        cards,
         warmW: warm ? Math.round(warm.getBoundingClientRect().width) : 0,
         sessW: sess ? Math.round(sess.getBoundingClientRect().width) : 0,
         progressVisible: vis(document.getElementById('progressCard')),
@@ -49,9 +76,8 @@ with sync_playwright() as p:
         realHistory: document.getElementById('progressMeta').textContent,
       };
     }""")
+    ok(a["onboardHidden"] and a["homeVisible"], "A: skipping onboarding lands on home")
     ok("Drill the delivery" in a["sub"] and "The Podium" in a["sub"], "A: sub is the journey line")
-    ok(a["onboardStep1Visible"] and a["onboardStep2Hidden"],
-       "A: onboarding opens on step 1 (language), step 2 (goal) hidden until answered")
     ok(a["featCards"] == 1 and a["featIsLive"], "A: featured grid = The Podium room alone")
     ok(a["progressBetween"], "A: progress card sits between room and drills")
     ok("Build what the room measures" in a["drillsHead"], "A: drills section labelled")
@@ -62,15 +88,30 @@ with sync_playwright() as p:
     ok(a["focusText"] == "(hidden)" or a["focusText"].startswith("Focus area:"),
        f"A: focus row consistent with real data ({a['focusText']!r}; {a['realHistory']})")
     pg.screenshot(path=f"{SHOT}/home-journey.png", full_page=True)
-    m = b.new_page(viewport={"width": 450, "height": 900})
-    m.goto(f"{BASE}/", wait_until="networkidle"); m.wait_for_timeout(400)
-    m.screenshot(path=f"{SHOT}/home-journey-mobile.png", full_page=True)
-    ok(m.evaluate("() => document.documentElement.scrollWidth <= 451"),
-       "A: mobile no horizontal overflow")
-    m.close()
 
-    # ---------- A2. onboarding wizard: language, then goal, routes correctly ----------
-    def onboard_flow(lang_btn, goal, expect_view, expect_mode=None):
+    # ---------- A1. returning visitor / deep link both bypass onboarding ----------
+    r1 = b.new_page(viewport={"width": 1440, "height": 1000})
+    r1.goto(f"{BASE}/", wait_until="networkidle")
+    r1.evaluate("localStorage.setItem('residuals_onboarded','1')")
+    r1.goto(f"{BASE}/", wait_until="networkidle"); r1.wait_for_timeout(300)
+    onb = r1.evaluate("""() => ({
+      onboardHidden: document.getElementById('onboardView').classList.contains('hidden'),
+      homeVisible: !document.getElementById('homeView').classList.contains('hidden'),
+    })""")
+    ok(onb["onboardHidden"] and onb["homeVisible"], "A1: a returning visitor (localStorage flag) skips straight to home")
+    r1.close()
+
+    r2 = b.new_page(viewport={"width": 1440, "height": 1000})
+    r2.goto(f"{BASE}/?mode=practice", wait_until="networkidle"); r2.wait_for_timeout(300)
+    dl = r2.evaluate("""() => ({
+      onboardHidden: document.getElementById('onboardView').classList.contains('hidden'),
+      sessVisible: !document.getElementById('sessionView').classList.contains('hidden'),
+    })""")
+    ok(dl["onboardHidden"] and dl["sessVisible"], "A1: a deep link (?mode=practice) bypasses onboarding entirely")
+    r2.close()
+
+    # ---------- A2. onboarding wizard: language, then goal, recommends on home ----------
+    def onboard_flow(lang_btn, goal):
         w = b.new_page(viewport={"width": 1440, "height": 1000})
         w.goto(f"{BASE}/", wait_until="networkidle")
         w.click(f"#{lang_btn}")
@@ -81,31 +122,38 @@ with sync_playwright() as p:
           langLabel: document.getElementById('onboardLangLabel').textContent,
         })""")
         w.click(f'#onboardGoals .mode-card[data-goal="{goal}"]')
-        w.wait_for_timeout(400)
-        result = w.evaluate(f"""() => ({{
-          viewVisible: !document.getElementById('{expect_view}').classList.contains('hidden'),
-          mode: typeof mode !== 'undefined' ? mode : null,
-          lang: typeof currentLanguage !== 'undefined' ? currentLanguage : null,
-        }})""")
+        w.wait_for_timeout(500)
+        result = w.evaluate("""() => {
+          const rec = document.querySelector('#drillsGrid .mode-card.recommended');
+          return {
+            onboardHidden: document.getElementById('onboardView').classList.contains('hidden'),
+            homeVisible: !document.getElementById('homeView').classList.contains('hidden'),
+            recommendedMode: rec ? rec.dataset.mode : null,
+            onboarded: localStorage.getItem('residuals_onboarded'),
+            lang: typeof currentLanguage !== 'undefined' ? currentLanguage : null,
+          };
+        }""")
         w.close()
         return step2, result
 
-    step2, r = onboard_flow("onboardLangMs", "fillers", "sessionView")
+    step2, r = onboard_flow("onboardLangMs", "fillers")
     ok(step2["step1Hidden"] and step2["step2Visible"] and "Bahasa Malaysia" in step2["langLabel"],
        f"A2: picking a language advances to the goal step ({step2})")
-    ok(r["viewVisible"] and r["mode"] == "practice" and r["lang"] == "ms",
-       f"A2: BM + cut fillers -> practice, BM ({r})")
+    ok(r["onboardHidden"] and r["homeVisible"] and r["recommendedMode"] == "practice"
+       and r["lang"] == "ms" and r["onboarded"] == "1",
+       f"A2: BM + cut fillers -> home, practice recommended, BM ({r})")
 
-    _, r = onboard_flow("onboardLangMs", "structure", "sessionView")
-    ok(r["viewVisible"] and r["mode"] == "bm_lisan" and r["lang"] == "ms",
-       f"A2: BM + structure -> signposting drill ({r})")
+    _, r = onboard_flow("onboardLangMs", "structure")
+    ok(r["homeVisible"] and r["recommendedMode"] == "bm_lisan" and r["lang"] == "ms",
+       f"A2: BM + structure -> home, signposting drill recommended ({r})")
 
-    _, r = onboard_flow("onboardLangEn", "structure", "speechView")
-    ok(r["viewVisible"], f"A2: English + structure -> learn from a world leader ({r})")
+    _, r = onboard_flow("onboardLangEn", "structure")
+    ok(r["homeVisible"] and r["recommendedMode"] == "speech_analysis" and r["lang"] == "en",
+       f"A2: English + structure -> home, learn-from-a-world-leader recommended ({r})")
 
-    _, r = onboard_flow("onboardLangEn", "interview", "sessionView")
-    ok(r["viewVisible"] and r["mode"] == "session" and r["lang"] == "en",
-       f"A2: English + interview -> mock interview, EN ({r})")
+    _, r = onboard_flow("onboardLangEn", "interview")
+    ok(r["homeVisible"] and r["recommendedMode"] == "session" and r["lang"] == "en",
+       f"A2: English + interview -> home, mock interview recommended ({r})")
 
     # ---------- B. empty history -> baseline hint, no card ----------
     e = pg.evaluate("""() => {

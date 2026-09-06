@@ -12,6 +12,7 @@ with sync_playwright() as p:
 
     # --- home: masthead, mode cards with redrawn icons ---
     pg.goto(f"{BASE}/", wait_until="networkidle")
+    pg.click("#onboardSkip")
     pg.wait_for_timeout(500)
     pg.screenshot(path=f"{SHOT}/finish-home.png")
     print("icon svgs on home:", pg.locator("[data-icon] svg").count())

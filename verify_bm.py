@@ -183,6 +183,7 @@ with sync_playwright() as p:
     # ================= F. regression — existing modes unchanged =================
     f = newpage("regress")
     f.goto(f"{BASE}/", wait_until="networkidle")
+    f.click("#onboardSkip")
     f.wait_for_timeout(300)
     ok(f.locator('a.navlink[href="/bm.html"]').count() == 0, "F: no dangling Belajar BM nav link on home")
     ok(f.locator('#drillsGrid .mode-card[data-mode="bm_lisan"]').count() == 1, "F: signposting drill card on home")

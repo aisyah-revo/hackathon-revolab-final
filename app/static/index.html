@@ -87,6 +87,12 @@
   .goal-card{ text-align:left; }
   .goal-card h2{ font-size:1rem; }
   .goal-card p{ font-size:0.84rem; }
+  .mode-card.recommended{ border-color:var(--berry); box-shadow:0 0 0 3px rgba(168,38,75,0.14); position:relative; }
+  .mode-card.recommended::before{
+    content:'Recommended for you'; position:absolute; top:-11px; left:16px;
+    background:var(--berry); color:var(--paper); font-size:0.66rem; font-weight:800;
+    letter-spacing:.06em; text-transform:uppercase; padding:3px 10px; border-radius:999px;
+  }
 
   .lang-badge{ display:inline-flex; align-items:center; gap:3px; font-size:0.8em; }
   .lang-badge svg{ width:12px; height:12px; }
@@ -153,14 +159,12 @@
   </div>
 </nav>
 
-<!-- ============ HOME ============ -->
-<div class="page" id="homeView">
-  <h1 class="h-hero">Practice speaking <em>out loud</em>,<br>and find out exactly what to fix.</h1>
-  <p class="sub">Drill the delivery — pace, fillers, hesitation, clarity — then stand up at The Podium and prove it live. Every answer you give is measured, and feeds one trajectory. Built on Revolab's Malaysian speech models.</p>
+<!-- ============ ONBOARDING (shown first) ============ -->
+<div class="page page-narrow" id="onboardView">
+  <h1 class="h-hero" style="font-size:2.3rem;">Practice speaking <em>out loud</em>,<br>and find out exactly what to fix.</h1>
+  <p class="sub">Two quick questions, then straight to the right practice.</p>
 
-  <p class="baseline-hint hidden" id="baselineHint">New here? <button class="hint-btn" id="baselineBtn">Start with a 60-second baseline →</button></p>
-
-  <div class="card" id="onboardCard" style="margin-bottom:22px;">
+  <div class="card" id="onboardCard" style="margin-top:26px;">
     <div id="onboardStep1">
       <div class="section-head"><span class="section-title">Let's find the right practice for you</span></div>
       <p class="sub" style="margin-top:6px;">Which language do you want to practice in?</p>
@@ -195,6 +199,16 @@
       </div>
     </div>
   </div>
+
+  <p class="baseline-hint"><button class="hint-btn" id="onboardSkip">Skip for now, take me to the home page →</button></p>
+</div>
+
+<!-- ============ HOME ============ -->
+<div class="page hidden" id="homeView">
+  <h1 class="h-hero">Practice speaking <em>out loud</em>,<br>and find out exactly what to fix.</h1>
+  <p class="sub">Drill the delivery — pace, fillers, hesitation, clarity — then stand up at The Podium and prove it live. Every answer you give is measured, and feeds one trajectory. Built on Revolab's Malaysian speech models.</p>
+
+  <p class="baseline-hint hidden" id="baselineHint">New here? <button class="hint-btn" id="baselineBtn">Start with a 60-second baseline →</button></p>
 
   <div class="mode-grid">
     <button class="mode-card featured" data-mode="muet_live">
@@ -539,7 +553,7 @@ const NEXT_ACTIONS={
 const FOCUS_LABELS={pacing:'pacing', fillers:'filler words', hesitation:'hesitation pauses', clarity:'clarity', content:'content'};
 
 const $ = id => document.getElementById(id);
-const homeView=$('homeView'), sessionView=$('sessionView'), reportView=$('reportView'), speechView=$('speechView');
+const onboardView=$('onboardView'), homeView=$('homeView'), sessionView=$('sessionView'), reportView=$('reportView'), speechView=$('speechView');
 const langPillsEl=$('langPills'), progressRow=$('progressRow');
 const questionText=$('questionText'), categoryChip=$('categoryChip'), langHint=$('langHint');
 const orbWrap=$('orbWrap'), micBtn=$('micBtn'), micCaption=$('micCaption');
@@ -561,7 +575,7 @@ function stopTalking(){ clearInterval(talkInterval); talkInterval=null; applyMou
   el.addEventListener('play',startTalking); el.addEventListener('pause',stopTalking); el.addEventListener('ended',stopTalking); });
 
 /* ---------- nav ---------- */
-function show(view){ [homeView,sessionView,reportView,speechView].forEach(v=>v.classList.add('hidden')); view.classList.remove('hidden'); window.scrollTo(0,0); }
+function show(view){ [onboardView,homeView,sessionView,reportView,speechView].forEach(v=>v.classList.add('hidden')); view.classList.remove('hidden'); window.scrollTo(0,0); }
 document.querySelectorAll('.mode-card').forEach(card=>{
   card.onclick=()=>{ const m=card.dataset.mode;
     if(m==='muet_live'){ window.location.href='/live.html'; return; }
@@ -1263,29 +1277,49 @@ function pickOnboardLang(lang){
 $('onboardLangMs').onclick=()=>pickOnboardLang('ms');
 $('onboardLangEn').onclick=()=>pickOnboardLang('en');
 $('onboardBack').onclick=()=>{ $('onboardStep2').classList.add('hidden'); $('onboardStep1').classList.remove('hidden'); };
+
+const ONBOARD_KEY='residuals_onboarded';
+function goToHomeWithRecommendation(recommendedMode){
+  localStorage.setItem(ONBOARD_KEY,'1');
+  show(homeView);
+  loadHistory();
+  document.querySelectorAll('.mode-card.recommended').forEach(c=>c.classList.remove('recommended'));
+  const target=document.querySelector(`#drillsGrid .mode-card[data-mode="${recommendedMode}"]`);
+  if(target){
+    target.classList.add('recommended');
+    setTimeout(()=>target.scrollIntoView({behavior:'smooth', block:'center'}), 60);
+  }
+}
 document.querySelectorAll('#onboardGoals .mode-card').forEach(card=>{
   card.onclick=()=>{
     const g=card.dataset.goal;
-    if(g==='fillers'){ show(sessionView); startMode('practice'); return; }
-    if(g==='interview'){ show(sessionView); startMode('session'); return; }
-    if(g==='structure'){
-      if(onboardLang==='ms'){ show(sessionView); startMode('bm_lisan', BM_THEMES[Math.floor(Math.random()*BM_THEMES.length)].id); }
-      else{ show(speechView); }
-    }
+    if(g==='fillers'){ goToHomeWithRecommendation('practice'); return; }
+    if(g==='interview'){ goToHomeWithRecommendation('session'); return; }
+    if(g==='structure'){ goToHomeWithRecommendation(onboardLang==='ms' ? 'bm_lisan' : 'speech_analysis'); }
   };
 });
+$('onboardSkip').onclick=()=>{ localStorage.setItem(ONBOARD_KEY,'1'); show(homeView); loadHistory(); };
 
 hydrateIcons();
-loadHistory();
 loadSpeechPresets();
+
+// Onboarding is the front door: a brand-new visitor sees it first (it's the
+// page's default visible view). A deep link always bypasses it — you asked
+// for a specific drill, you get it. A returning visitor is cached purely by
+// their own browser's localStorage flag — never by whether the server
+// happens to hold history, which would hide onboarding for every visitor
+// the moment anyone anywhere had used the app.
+const params=new URLSearchParams(location.search);
+const deepMode=params.get('mode');
+if(deepMode){ show(sessionView); }
+else if(localStorage.getItem(ONBOARD_KEY)){ show(homeView); }
+
+loadHistory();
 Promise.all([loadLanguages(),loadPersonas()]).then(()=>{
-  const params=new URLSearchParams(location.search);
-  const m=params.get('mode');
-  if(m){
+  if(deepMode){
     // deep links: the exam report's drill buttons land here as /?mode=practice|session,
     // the signposting drill as /?mode=bm_lisan&theme=<id>
-    show(sessionView);
-    startMode(m, params.get('theme'));
+    startMode(deepMode, params.get('theme'));
   }
 });
 </script>

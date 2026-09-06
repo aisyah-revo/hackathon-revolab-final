@@ -9,6 +9,8 @@ with sync_playwright() as p:
     errs = []
     pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
     pg.goto("http://localhost:8123/", wait_until="networkidle")
+    pg.click("#onboardSkip")
+    pg.wait_for_timeout(300)
     card = pg.locator("#progressCard")
     print("progressCard visible:", card.is_visible())
     if card.is_visible():
