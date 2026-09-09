@@ -73,13 +73,19 @@ cp .env.example .env      # fill in REVOLAB_API_KEY + LIVEKIT_* creds
 # terminal 1 — local vLLM (the club's brain)
 CUDA_VISIBLE_DEVICES=1 HF_HOME=/mnt/data/shared/hf vllm serve Qwen/Qwen3-8B \
   --served-model-name Qwen/Qwen3-8B --port 8850 \
-  --gpu-memory-utilization 0.6 --max-model-len 8192 --reasoning-parser qwen3
+  --gpu-memory-utilization 0.14 --max-model-len 8192 --reasoning-parser qwen3
+# 0.14 × H200 141GB ≈ 20GB (weights 16.4G + KV cache 2.7G); bump to 0.6 if serving on a quiet GPU
 
 # terminal 2 — API + web app
 uv run uvicorn app.main:app --host 0.0.0.0 --port 8123
 
 # terminal 3 — club-meeting voice agent worker
-uv run python -m app.live_agent dev
+# CUDA_VISIBLE_DEVICES= : this process never does local GPU work (STT/TTS/LLM
+# are all remote HTTP calls); on a shared multi-GPU box, letting it see the
+# GPUs makes PyAV probe for an NVDEC hardware decoder on import, which can
+# hard-crash the process a few seconds after a room connects. Harmless on any
+# machine, required on a contended one.
+CUDA_VISIBLE_DEVICES= uv run python -m app.live_agent dev
 ```
 
 Open http://localhost:8123 — allow microphone access.

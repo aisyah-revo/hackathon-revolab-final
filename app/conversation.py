@@ -59,6 +59,7 @@ def generate_followup(
                 ],
                 "max_tokens": 150,
                 "temperature": 0.6,
+                "chat_template_kwargs": {"enable_thinking": False},
             },
             timeout=12,
         )
@@ -109,6 +110,7 @@ def generate_session_summary(
                 ],
                 "max_tokens": 250,
                 "temperature": 0.5,
+                "chat_template_kwargs": {"enable_thinking": False},
             },
             timeout=15,
         )

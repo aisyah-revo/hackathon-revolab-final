@@ -23,6 +23,14 @@ import json
 import logging
 import os
 
+# This process never runs local GPU work (STT/TTS/LLM are all remote HTTP
+# calls; Silero VAD runs on onnxruntime's CPU provider) — but PyAV probes for
+# an NVDEC hardware decoder on import, and on this shared, heavily-loaded box
+# that probe hard-crashes the process (no traceback, no catchable signal) a
+# few seconds after the room connects. Hiding the GPUs from this process
+# entirely is what fixed it; set before any livekit/av import.
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -115,7 +123,11 @@ class CoachAgent(Agent):
             segments=meta.get("segments") or [],
         )
         delivery_text = build_feedback_text(result, self.persona["tone"])
-        content = score_content(question, transcript, persona_tone=self.persona["tone"])
+        # score_content is a blocking `requests` call — off the event loop, or
+        # it freezes the whole agent (audio, VAD, data channel) until it returns
+        content = await asyncio.to_thread(
+            score_content, question, transcript, persona_tone=self.persona["tone"]
+        )
 
         feedback = {
             "wpm": result["wpm"],
@@ -317,7 +329,12 @@ class ClubAgent(Agent):
         # question would under-credit a structured speech, so each pass is
         # scored cumulatively — the way an Evaluator listens.
         self._spoken.append(transcript)
-        content = score_content(self.topic["question"], " ".join(self._spoken))
+        # same fix as CoachAgent above: this blocking call must never sit
+        # directly in the async turn handler — every pass would stall the
+        # whole club room (STT, VAD, the other roles) until vLLM replies
+        content = await asyncio.to_thread(
+            score_content, self.topic["question"], " ".join(self._spoken)
+        )
         # "text" rides along for the end-of-meeting report — the speaker
         # should see what they actually said in each segment, not just numbers
         self.turn_scores.append(
@@ -612,6 +629,7 @@ async def entrypoint(ctx: JobContext) -> None:
             api_key="not-needed",
             temperature=0.6,
             parallel_tool_calls=False,
+            extra_body={"chat_template_kwargs": {"enable_thinking": False}},
         ),
         tts=RevolabTTS(voice_id=voice_id, language=language),
         vad=silero.VAD.load(),

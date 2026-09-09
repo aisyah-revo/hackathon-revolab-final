@@ -18,12 +18,19 @@ VLLM_MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen3-8B")
 
 _JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
 _THINK_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+_THINK_CLOSE_RE = re.compile(r"^.*?</think>\s*", re.DOTALL)
 
 
 def strip_thinking(text: str) -> str:
-    """Qwen3 emits <think>…</think> when its reasoning mode fires; strip it so
-    JSON parsing (and anything spoken) only ever sees the real answer."""
-    return _THINK_RE.sub("", text or "")
+    """Qwen3-style models emit reasoning before the real answer, closed with
+    </think> — the opening <think> is often a chat-template prefix that never
+    shows up in `content`, so match on the close alone as a backstop."""
+    text = text or ""
+    if "<think>" in text and "</think>" in text:
+        return _THINK_RE.sub("", text)
+    if "</think>" in text:
+        return _THINK_CLOSE_RE.sub("", text)
+    return text
 
 FALLBACK = {
     "structure": "medium",
@@ -87,6 +94,7 @@ def score_content(question: str, transcript: str, category: str = "", persona_to
                 ],
                 "max_tokens": 200,
                 "temperature": 0.2,
+                "chat_template_kwargs": {"enable_thinking": False},
             },
             timeout=12,
         )
@@ -155,6 +163,7 @@ def suggest_reply(question: str, transcript: str, language: str = "en", category
                 ],
                 "max_tokens": 300,
                 "temperature": 0.4,
+                "chat_template_kwargs": {"enable_thinking": False},
             },
             timeout=15,
         )

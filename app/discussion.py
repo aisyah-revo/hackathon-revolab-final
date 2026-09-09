@@ -198,6 +198,7 @@ def generate_opener(topic_index: int, language: str) -> tuple[Path, Path] | None
                 "messages": [{"role": "user", "content": _opener_prompt(topic, language)}],
                 "temperature": 0.6,
                 "max_tokens": 220,
+                "chat_template_kwargs": {"enable_thinking": False},
             },
             timeout=30,
         )

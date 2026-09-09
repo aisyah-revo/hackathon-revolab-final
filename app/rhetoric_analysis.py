@@ -87,6 +87,7 @@ def analyze_structure(transcript: str, speaker_label: str = "the speaker") -> di
                 ],
                 "max_tokens": 500,
                 "temperature": 0.3,
+                "chat_template_kwargs": {"enable_thinking": False},
             },
             timeout=20,
         )
