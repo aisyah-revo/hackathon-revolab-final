@@ -363,59 +363,43 @@ class ClubAgent(Agent):
             return
 
         if seg == 2:
-            # Wei Ling argues the other side of the speaker's point
+            # Wei Ling argues the other side of the speaker's point, then hands
+            # the floor back HERSELF, in the same breath — a single reply, not
+            # two chained voices. Two sequential generate_reply() calls here
+            # used to mean: if the speaker interrupted Wei Ling mid-challenge,
+            # the framework silently drops whatever this handler queues next
+            # (it treats a handler outlived by a newer user turn as stale) —
+            # nothing left to speak, dead air until the speaker's next pass.
+            # One reply per turn removes that race entirely.
             excerpt = (self._spoken[-1] or "")[:250]
-            try:
-                self._set_voice(AH_COUNTER, "counter-argument")
-                await self.session.generate_reply(
-                    instructions=(
-                        f"You are {AH_COUNTER['name']}, speaking {lang_name}. You are not counting "
-                        "anything now — you are a discussion partner with the floor. Take the "
-                        "opposite side of the speaker's main point, reacting to what they actually "
-                        f"said: \"{excerpt}\". Make ONE concrete counter-argument or a sharp "
-                        "'what about...' question, then dare them to defend it and keep talking "
-                        "(energy like: 'saya masih tak puas hati — buat saya percaya'). Two or "
-                        "three sentences, playful but pointed — you want MORE speech from them, "
-                        "never less. Never mention counts, pace, fillers or delivery. /no_think"
-                    )
-                )
-            except Exception:
-                logger.exception("Wei Ling's counter failed — continuing with the bridge")
-            self._set_voice(HOST, "handing the floor back")
+            self._set_voice(AH_COUNTER, "counter-argument")
             new_message.content = [
                 *new_message.content,
-                f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
-                "ONE short sentence with a smile: acknowledge WEI LING's challenge by name "
-                "and hand the floor back — the speaker should answer Wei Ling now. Never "
-                "mention Ravi. /no_think]",
+                f"[stage direction — do not read aloud: reply as {AH_COUNTER['name']}, speaking "
+                f"{lang_name}. You are not counting anything now — you are a discussion partner "
+                "with the floor. Take the opposite side of the speaker's main point, reacting to "
+                f"what they actually said: \"{excerpt}\". Make ONE concrete counter-argument or a "
+                "sharp 'what about...' question, then dare them BY NAME to defend it right now "
+                "(energy like: 'saya masih tak puas hati — buat saya percaya'). Two or three "
+                "sentences total, playful but pointed. Never mention counts, pace, fillers, "
+                "delivery, or Ravi. /no_think]",
             ]
             return
 
         if seg == 3:
-            # Ravi plays devil's advocate on the weakest link so far
+            # Ravi plays devil's advocate and hands the floor back himself —
+            # same single-reply fix as Wei Ling's turn above.
             excerpt = (self._spoken[-1] or "")[:250]
-            try:
-                self._set_voice(EVALUATOR, "devil's advocate")
-                await self.session.generate_reply(
-                    instructions=(
-                        f"You are {EVALUATOR['name']}, speaking {lang_name}. The formal evaluation "
-                        "comes later, on screen — right now you play devil's advocate. From the "
-                        f"speaker's latest words: \"{excerpt}\", find the weakest link in their "
-                        "argument and press it: one pointed challenge, demand one concrete example, "
-                        "and push them to close stronger ('buat saya tak dapat sanggah'). Three or "
-                        "four sentences, warm but relentless — pull more and better speech out of "
-                        "them. Never evaluate delivery, never mention counts. /no_think"
-                    )
-                )
-            except Exception:
-                logger.exception("Ravi's challenge failed — continuing with the bridge")
-            self._set_voice(HOST, "handing the floor back")
+            self._set_voice(EVALUATOR, "devil's advocate")
             new_message.content = [
                 *new_message.content,
-                f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
-                "ONE short sentence: hand the floor back for the speaker's closing — this "
-                "is their chance to answer RAVI by name and finish strong. Never mention "
-                "Wei Ling. /no_think]",
+                f"[stage direction — do not read aloud: reply as {EVALUATOR['name']}, speaking "
+                f"{lang_name}. The formal evaluation comes later, on screen — right now you play "
+                f"devil's advocate. From the speaker's latest words: \"{excerpt}\", find the "
+                "weakest link in their argument and press it: one pointed challenge, demand one "
+                "concrete example, then push them BY NAME to close stronger right now ('buat saya "
+                "tak dapat sanggah'). Three or four sentences total, warm but relentless. Never "
+                "evaluate delivery, never mention counts, never mention Wei Ling. /no_think]",
             ]
             return
 
