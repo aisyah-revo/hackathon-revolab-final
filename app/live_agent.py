@@ -616,7 +616,15 @@ async def entrypoint(ctx: JobContext) -> None:
             extra_body={"chat_template_kwargs": {"enable_thinking": False}},
         ),
         tts=RevolabTTS(voice_id=voice_id, language=language),
-        vad=silero.VAD.load(),
+        # Malay isn't in the framework's semantic turn-detector's calibrated
+        # language list (it falls back to an uncalibrated default threshold),
+        # so it can decide a Malay sentence is "done" mid-thought. VAD-only
+        # turn detection is language-agnostic — pure measured silence — and,
+        # combined with more silence patience below, means a normal breath or
+        # "erm..." pause no longer ends the speaker's turn early.
+        turn_detection="vad",
+        vad=silero.VAD.load(min_silence_duration=0.9),
+        min_endpointing_delay=0.8,
     )
 
     await session.start(agent=agent, room=ctx.room)
