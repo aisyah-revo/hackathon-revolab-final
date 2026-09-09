@@ -92,6 +92,10 @@ class RevolabTTS(tts.TTS):
         )
         self.voice_id = voice_id
         self.language = language
+        # bumped every time a line actually reaches synthesis — the club room
+        # reads it to tell "this role spoke" from "this role's reply was
+        # queued but dropped before it was ever heard"
+        self.utterances = 0
 
     @property
     def model(self) -> str:
@@ -115,6 +119,7 @@ class _RevolabChunkedStream(tts.ChunkedStream):
         # clean audio track (in-page capture can miss the session's track)
         logger.info("TTS_TEXT voice=%s lang=%s text=%r",
                     revolab_tts.voice_id, revolab_tts.language, self._input_text)
+        revolab_tts.utterances += 1
         output_emitter.initialize(
             request_id=utils.shortuuid(),
             sample_rate=revolab_tts.sample_rate,

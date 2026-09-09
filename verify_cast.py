@@ -106,9 +106,21 @@ with sync_playwright() as p:
     page.wait_for_function(
         "document.getElementById('statusText').textContent.startsWith('Live')", timeout=45000)
     print("  live — running the meeting…")
+    ticks, closed_itself = [], False
     deadline = time.time() + total
     while time.time() < deadline:
-        if not page.evaluate("document.getElementById('meetingReport').classList.contains('hidden')"):
+        state = page.evaluate("""() => ({
+          done: [...document.querySelectorAll('#speechCheckList li')]
+                  .filter(li => li.classList.contains('done'))
+                  .map(li => li.textContent.trim()),
+          shown: !document.getElementById('speechCheck').classList.contains('hidden'),
+          report: !document.getElementById('meetingReport').classList.contains('hidden'),
+        })""")
+        if state["shown"] and state["done"] != ticks:
+            ticks = state["done"]
+            print(f"    checklist ✓ {ticks}")
+        if state["report"]:
+            closed_itself = True
             print("  report appeared (meeting closed on its own)")
             break
         time.sleep(1.0)
@@ -119,6 +131,8 @@ with sync_playwright() as p:
             print("  report appeared after End meeting")
         except Exception:
             print("  WARNING: no report rendered")
+    report_checklist = page.evaluate(
+        "() => (window.__lastReport && window.__lastReport.checklist) || []")
     b.close()
 
 # ---- who actually spoke? -------------------------------------------------
@@ -143,4 +157,20 @@ for who in ("Ahmad", "Wei Ling", "Ravi"):
     print(f"{'PASS' if n else 'FAIL'}: {who} spoke {n} time(s)")
     if not n:
         fails.append(who)
+
+done = [c["label"] for c in report_checklist if c["done"]]
+missing = [c["label"] for c in report_checklist if not c["done"]]
+if not report_checklist:
+    print("FAIL: the report carried no checklist")
+    fails.append("checklist")
+else:
+    print(f"{'PASS' if len(done) >= 3 else 'FAIL'}: checklist ticked {len(done)}/"
+          f"{len(report_checklist)} — {done}")
+    if missing:
+        print(f"      still missing: {missing}")
+    if len(done) < 3:
+        fails.append("checklist")
+
+print(f"{'PASS' if closed_itself else 'INFO'}: meeting "
+      f"{'closed itself once the speech was complete' if closed_itself else 'was ended by the button'}")
 sys.exit(1 if fails else 0)

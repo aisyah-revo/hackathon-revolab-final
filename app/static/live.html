@@ -128,6 +128,32 @@
   [data-icon] svg{ width:100%; height:100%; }
   .room-context{ color:var(--text-2); font-size:0.95rem; margin-top:6px; max-width:56ch; }
 
+  /* ---------- what the room is listening for ---------- */
+  /* The speech checklist. Ticks land live as the speaker covers each beat,
+     and the meeting closes when they're all in — so this is the one place
+     the speaker can see how close they are to a complete answer. */
+  .speech-check{ margin:20px auto 4px; max-width:430px; text-align:left;
+    padding:14px 16px; border-radius:12px; background:var(--paper-2);
+    border:1px solid var(--line); }
+  .sc-head{ font-size:0.68rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase;
+    color:var(--text-3); margin-bottom:10px; }
+  .sc-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:7px; }
+  .sc-list li{ display:flex; align-items:center; gap:10px; font-size:0.88rem; font-weight:600;
+    color:var(--text-3); transition:color .35s ease; }
+  .sc-box{ width:17px; height:17px; border-radius:5px; flex-shrink:0; background:transparent;
+    border:1.5px solid var(--line-2); display:flex; align-items:center; justify-content:center;
+    transition:background .35s ease, border-color .35s ease; }
+  .sc-box svg{ width:11px; height:11px; opacity:0; transform:scale(.5);
+    transition:opacity .3s ease, transform .3s cubic-bezier(.34,1.56,.64,1); }
+  .sc-list li.done{ color:var(--text); }
+  .sc-list li.done .sc-box{ background:var(--good); border-color:var(--good); }
+  .sc-list li.done .sc-box svg{ opacity:1; transform:scale(1); }
+  .speech-check.all-done{ border-color:var(--good); background:var(--good-soft); }
+  .speech-check.all-done .sc-head{ color:var(--good); }
+  @media (prefers-reduced-motion: reduce){
+    .sc-list li, .sc-box, .sc-box svg{ transition:none; }
+  }
+
   /* ---------- the meeting report ---------- */
   /* Pengucapan / Kandungan — delivery and content, the two halves of a speech */
   .pi-rows{ display:flex; flex-direction:column; gap:10px; margin-top:18px; max-width:430px; }
@@ -271,6 +297,13 @@
             <span class="p-label">You ·<br>Speaker</span>
           </div>
         </div>
+        <!-- What the room is still listening for. Ticks arrive over the data
+             channel as the speech fills in; the meeting closes when it's
+             complete, so this is the speaker's actual progress bar. -->
+        <div class="speech-check hidden" id="speechCheck">
+          <div class="sc-head" id="speechCheckHead">What the room is listening for</div>
+          <ul class="sc-list" id="speechCheckList"></ul>
+        </div>
         <div class="status-pill" id="statusPill"><span class="blip"></span><span id="statusText">Ready — start to receive tonight's topic</span></div>
         <div class="row">
           <button class="btn btn-primary btn-lg" id="startBtn"><span class="btn-icon" data-icon="mic"></span> Join the meeting</button>
@@ -322,6 +355,25 @@ function setActiveRole(idx){
   });
 }
 function setStageState(s){ clubStage.dataset.state=s; if(s!=='speaking') stopTalking(); }
+
+/* The speech checklist — what the room is still listening for. The agent
+   publishes it after every pass; when it's complete the meeting closes, so
+   these ticks are the speaker's real progress, not decoration. */
+const TICK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 L4.7 9 L10 3.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function renderChecklist(items){
+  if(!items || !items.length) return;
+  const box=$('speechCheck'), list=$('speechCheckList');
+  box.classList.remove('hidden');
+  list.innerHTML=items.map(it=>
+    `<li class="${it.done?'done':''}"><span class="sc-box">${TICK}</span><span>${it.label}</span></li>`
+  ).join('');
+  const all=items.every(it=>it.done);
+  box.classList.toggle('all-done', all);
+  $('speechCheckHead').textContent = all
+    ? 'Complete speech — every beat landed'
+    : 'What the room is listening for';
+}
+window.renderChecklist=renderChecklist;   // verification hook
 /* the active cast member's mouth moves while they speak — the fact that
    someone is talking is information; when nobody is lit (your turn), nobody
    mouths along. Reduced motion: a static open shape says the same thing. */
@@ -451,6 +503,10 @@ async function startCall(){
           // of waiting for a transition that already happened
           if(stageHold) setActiveRole(pendingRole);
         }catch(e){}
+        return;
+      }
+      if(topic==='checklist'){
+        try{ renderChecklist(JSON.parse(new TextDecoder().decode(payload)).items); }catch(e){}
         return;
       }
       if(topic==='meeting_closed'){
@@ -640,6 +696,19 @@ function renderMeetingReport(r){
       </div>
       <div class="callout callout-coach hidden" id="meetingModelBox" style="margin-top:12px;"></div>
     </div>
+
+    ${(r.checklist&&r.checklist.length)?`
+    <div class="card">
+      <div class="section-head"><span class="section-title">Your speech, beat by beat</span></div>
+      <p class="muted" style="margin:-2px 0 14px;">${r.checklist.every(c=>c.done)
+        ? 'You landed every part of a complete Table Topics answer.'
+        : 'What a complete answer needs — the unticked ones are what to reach for next time.'}</p>
+      <div class="speech-check" style="margin:0; max-width:none;">
+        <ul class="sc-list">${r.checklist.map(c=>
+          `<li class="${c.done?'done':''}"><span class="sc-box">${TICK}</span><span>${c.label}</span></li>`
+        ).join('')}</ul>
+      </div>
+    </div>`:''}
 
     <div class="card">
       <div class="section-head"><span class="section-title">Before the next meeting</span></div>

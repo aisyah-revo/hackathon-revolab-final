@@ -45,11 +45,15 @@ from .analytics import analyze_delivery, build_feedback_text
 from .content_scoring import VLLM_BASE_URL, VLLM_MODEL, score_content
 from .discussion import (
     CLUB_ROLES,
+    SPEECH_CHECKLIST,
     SPEECH_WINDOW_S,
     TABLE_TOPICS,
+    checklist_items,
     estimate_band,
+    evaluate_checklist,
     get_cached_opener,
     meeting_instructions,
+    missing_item,
     topic_for,
 )
 from .history import record_attempt
@@ -170,13 +174,13 @@ class ClubAgent(Agent):
     actually said. The analysis (every count, the full evaluation) is the
     on-screen meeting report, published the moment the discussion ends."""
 
-    # the discussion's end is decided by how much the speaker has actually
-    # said, not a fixed pass count. Pass 1 = host bridge, pass 2 = Wei Ling's
-    # counter, pass 3 = Ravi's challenge; from pass 4 the host closes once
-    # the speech window is comfortably filled — or at the cap, whichever
-    # comes first (a metronome of very short passes still ends).
-    MAX_PASSES = 5      # hard cap — a metronome of very short passes still ends
-    CLOSE_SPEECH_S = 75 # close once this much speech is inside the 60–120s window
+    # The discussion ends when the speech is actually COMPLETE — every item
+    # on the PREP checklist delivered and both panellists having challenged —
+    # not after a fixed number of passes. Two backstops keep a meeting that
+    # never converges from running forever: a speech-seconds threshold and a
+    # hard pass cap.
+    MAX_PASSES = 7      # hard cap — a metronome of very short passes still ends
+    CLOSE_SPEECH_S = 110  # backstop: close on length alone past this much speech
 
     def __init__(self, *, topic: dict, topic_index: int, language: str):
         self.topic = topic
@@ -187,6 +191,18 @@ class ClubAgent(Agent):
         self.turn_scores: list[dict] = []
         self._spoken: list[str] = []   # every pass so far — content is judged cumulatively
         self._finale_started = False
+        # what the speech still needs, and who has actually challenged for it
+        self.checklist: dict[str, bool] = {c["key"]: False for c in SPEECH_CHECKLIST}
+        self._challenged: dict[str, bool] = {AH_COUNTER["name"]: False, EVALUATOR["name"]: False}
+        self._opened = False           # has the host bridged into the discussion yet
+        # A queued reply is not a spoken reply: if the speaker starts a new
+        # pass before the room gets its line out, the framework drops that
+        # reply on the floor. We remember whose line was queued and how many
+        # utterances the TTS had synthesized at the time — if that count
+        # hasn't moved by the next pass, the line was never heard and the
+        # same role goes again instead of being skipped.
+        self._pending: str | None = None
+        self._tts_mark = 0
         # set by the entrypoint: called once the host's close finishes, so
         # the on-screen meeting report lands right as the meeting ends
         self._on_meeting_done = None
@@ -199,6 +215,17 @@ class ClubAgent(Agent):
             tts.voice_id = role["voice"]
             logger.info("voice -> %s (%s)%s", role["name"], role["role"]["en"], f" {why}" if why else "")
         self._publish_active_role(role)
+
+    def _publish_checklist(self) -> None:
+        """Ticks the on-screen checklist as the speech fills in — the speaker
+        can see what the room is still waiting to hear. Fail-soft: a stale
+        checklist must never stop the meeting."""
+        try:
+            room = self.session.room_io.room
+            payload = json.dumps({"items": checklist_items(self.checklist, self.language)}).encode()
+            asyncio.create_task(room.local_participant.publish_data(payload, topic="checklist"))
+        except Exception:
+            pass
 
     def _publish_active_role(self, role: dict) -> None:
         """Tells the room which of the three cast members currently has the
@@ -329,102 +356,150 @@ class ClubAgent(Agent):
         # question would under-credit a structured speech, so each pass is
         # scored cumulatively — the way an Evaluator listens.
         self._spoken.append(transcript)
-        # same fix as CoachAgent above: this blocking call must never sit
+        # same fix as CoachAgent above: these blocking calls must never sit
         # directly in the async turn handler — every pass would stall the
         # whole club room (STT, VAD, the other roles) until vLLM replies
-        content = await asyncio.to_thread(
-            score_content, self.topic["question"], " ".join(self._spoken)
+        all_spoken = " ".join(self._spoken)
+        content, checklist = await asyncio.gather(
+            asyncio.to_thread(score_content, self.topic["question"], all_spoken),
+            asyncio.to_thread(
+                evaluate_checklist, self.topic["question"], all_spoken, self.language
+            ),
         )
+        # ticks only ever go on: a beat the speaker already delivered can't be
+        # un-delivered by a later pass the model reads more strictly
+        self.checklist = {k: self.checklist.get(k) or checklist.get(k, False)
+                          for k in self.checklist}
+        self._publish_checklist()
         # "text" rides along for the end-of-meeting report — the speaker
         # should see what they actually said in each segment, not just numbers
         self.turn_scores.append(
             {**result, "content_score": content["content_score"], "text": transcript[:180]}
         )
 
-        # this is a discussion, not a report reading: the two role players
-        # CONTRA the speaker mid-meeting to pull more speech out of them —
-        # the counting and evaluation live in the on-screen report, later.
-        # The end is dynamic, not a fixed pass count: after both have
-        # challenged (pass 3), the host closes once the Table Topics window
-        # is comfortably filled — or at the pass cap, whichever comes first.
+        # This is a discussion, not a report reading: the two panellists CONTRA
+        # the speaker to pull more speech out of them — counting and evaluation
+        # live in the on-screen report, later.
+        #
+        # Who speaks next is decided by what the speech still NEEDS, not by
+        # counting passes. Counting passes meant a reply the framework dropped
+        # (a fast second pass, an interruption) silently burned that role's
+        # slot — Wei Ling's turn would go by unheard and Ravi would answer in
+        # her place. Here a role that never actually reached the microphone
+        # simply goes again.
         speech_s = sum(t.get("duration_s", 0.0) for t in self.turn_scores)
         lang_name = "Bahasa Malaysia" if self.language == "ms" else "English"
+        excerpt = (self._spoken[-1] or "")[:250]
 
-        if seg == 1:
-            # the host bridges, one line, and hands the floor back
-            self._set_voice(HOST, "bridging mid-speech")
-            new_message.content = [
-                *new_message.content,
+        tts = self.session.tts
+        delivered = not self._pending or (
+            isinstance(tts, RevolabTTS) and tts.utterances > self._tts_mark
+        )
+        if delivered and self._pending:
+            if self._pending == HOST["name"]:
+                self._opened = True
+            elif self._pending in self._challenged:
+                self._challenged[self._pending] = True
+        elif self._pending:
+            logger.info("%s's line never reached the room — retrying it", self._pending)
+
+        need = missing_item(self.checklist, self.language)
+        both_challenged = all(self._challenged.values())
+
+        def queue(role: dict, why: str, direction: str) -> None:
+            self._set_voice(role, why)
+            new_message.content = [*new_message.content, direction]
+            self._pending = role["name"]
+            self._tts_mark = tts.utterances if isinstance(tts, RevolabTTS) else 0
+
+        # 1. the host bridges into the discussion, once
+        if not self._opened:
+            queue(
+                HOST, "bridging mid-speech",
                 f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
-                f"two short sentences maximum. React briefly to one specific thing the speaker "
+                "two short sentences maximum. React briefly to one specific thing the speaker "
                 "just said, then invite them to keep going — a challenge is coming. Do not "
                 "evaluate them. /no_think]",
-            ]
+            )
             return
 
-        if seg == 2:
-            # Wei Ling argues the other side of the speaker's point, then hands
-            # the floor back HERSELF, in the same breath — a single reply, not
-            # two chained voices. Two sequential generate_reply() calls here
-            # used to mean: if the speaker interrupted Wei Ling mid-challenge,
-            # the framework silently drops whatever this handler queues next
-            # (it treats a handler outlived by a newer user turn as stale) —
-            # nothing left to speak, dead air until the speaker's next pass.
-            # One reply per turn removes that race entirely.
-            excerpt = (self._spoken[-1] or "")[:250]
-            self._set_voice(AH_COUNTER, "counter-argument")
-            new_message.content = [
-                *new_message.content,
+        # 2. each panellist challenges at least once, pressing for whatever
+        #    the speech is still missing
+        press = (f" Above all, push them to {need['ask']} — that is what their case is still "
+                 "missing.") if need else ""
+
+        if not self._challenged[AH_COUNTER["name"]]:
+            queue(
+                AH_COUNTER, "counter-argument",
                 f"[stage direction — do not read aloud: reply as {AH_COUNTER['name']}, speaking "
                 f"{lang_name}. You are not counting anything now — you are a discussion partner "
                 "with the floor. Take the opposite side of the speaker's main point, reacting to "
                 f"what they actually said: \"{excerpt}\". Make ONE concrete counter-argument or a "
-                "sharp 'what about...' question, then dare them BY NAME to defend it right now "
-                "(energy like: 'saya masih tak puas hati — buat saya percaya'). Two or three "
-                "sentences total, playful but pointed. Never mention counts, pace, fillers, "
+                "sharp 'what about...' question, then dare them BY NAME to answer you right now "
+                f"(energy like: 'saya masih tak puas hati — buat saya percaya').{press} Two or "
+                "three sentences total, playful but pointed. Never mention counts, pace, fillers, "
                 "delivery, or Ravi. /no_think]",
-            ]
+            )
             return
 
-        if seg == 3:
-            # Ravi plays devil's advocate and hands the floor back himself —
-            # same single-reply fix as Wei Ling's turn above.
-            excerpt = (self._spoken[-1] or "")[:250]
-            self._set_voice(EVALUATOR, "devil's advocate")
-            new_message.content = [
-                *new_message.content,
+        if not self._challenged[EVALUATOR["name"]]:
+            queue(
+                EVALUATOR, "devil's advocate",
                 f"[stage direction — do not read aloud: reply as {EVALUATOR['name']}, speaking "
                 f"{lang_name}. The formal evaluation comes later, on screen — right now you play "
                 f"devil's advocate. From the speaker's latest words: \"{excerpt}\", find the "
-                "weakest link in their argument and press it: one pointed challenge, demand one "
-                "concrete example, then push them BY NAME to close stronger right now ('buat saya "
-                "tak dapat sanggah'). Three or four sentences total, warm but relentless. Never "
-                "evaluate delivery, never mention counts, never mention Wei Ling. /no_think]",
-            ]
+                "weakest link in their argument and press it with one pointed challenge."
+                f"{press} Push them BY NAME to answer you right now ('buat saya tak dapat "
+                "sanggah'). Three or four sentences total, warm but relentless. Never evaluate "
+                "delivery, never mention counts, never mention Wei Ling. /no_think]",
+            )
             return
 
-        # seg >= 4: both challengers have spoken — decide whether the
-        # discussion has had enough of the speaker's voice
-        if speech_s < self.CLOSE_SPEECH_S and seg < self.MAX_PASSES:
-            self._set_voice(HOST, "calling for the close")
-            new_message.content = [
-                *new_message.content,
+        # 3. both have challenged — the room now works the checklist until the
+        #    speech is complete, alternating who does the pushing so it stays a
+        #    room and not an interrogation by one person
+        if need and seg < self.MAX_PASSES and speech_s < self.CLOSE_SPEECH_S:
+            asker = EVALUATOR if seg % 2 else AH_COUNTER
+            queue(
+                asker, f"pressing for the {need['key']}",
+                f"[stage direction — do not read aloud: reply as {asker['name']}, speaking "
+                f"{lang_name}, in the discussion. React in one sentence to what they just said: "
+                f"\"{excerpt}\". Then ask them directly to {need['ask']} — you want that "
+                "specific thing from them before the discussion closes. Two or three sentences, "
+                "warm and encouraging, never a lecture. Never mention counts, pace, fillers, "
+                "delivery, or any checklist. /no_think]",
+            )
+            return
+
+        # 4. the speech still isn't complete but the room is out of runway —
+        #    ask for the close explicitly rather than trailing off
+        if need and seg < self.MAX_PASSES:
+            queue(
+                HOST, "calling for the close",
                 f"[stage direction — do not read aloud: reply as {HOST['name']} the host, "
                 "two short sentences: react briefly to one specific thing they just said, "
-                "then tell them they've held the floor well — invite ONE strong closing "
-                "line to finish the discussion. Do not evaluate them. /no_think]",
-            ]
+                f"then tell them they've held the floor well and ask them to {need['ask']} "
+                "as their final word. Do not evaluate them. /no_think]",
+            )
             return
 
-        # the discussion is over: the host thanks the speaker and points at
-        # the report
+        # the discussion is over — the speech is complete (or the room ran out
+        # of runway): the host thanks the speaker and points at the report
+        logger.info(
+            "closing: checklist %s, %d passes, %.0fs spoken",
+            "complete" if not need else f"missing {need['key']}", seg, speech_s,
+        )
         self._set_voice(HOST, "closing the discussion")
+        complete_note = (
+            " Note that they landed the whole case — position, reason, example, an answer to "
+            "the challenge, and a close — and say so in a few warm words."
+        ) if not need else ""
         new_message.content = [
             *new_message.content,
             f"[stage direction — do not read aloud: reply as {HOST['name']} the host: thank the "
             "speaker warmly for the spirited discussion in one or two sentences (no numbers, "
-            "no evaluation) and announce that their meeting report — every count and the full "
-            "evaluation — is on screen now. /no_think]",
+            f"no evaluation).{complete_note} Then announce that their meeting report — every "
+            "count and the full evaluation — is on screen now. /no_think]",
         ]
         self._finale_started = True
         asyncio.create_task(self._finish_meeting())
@@ -468,6 +543,7 @@ class ClubAgent(Agent):
             "language": self.language,
             "topic": {"theme": self.topic["theme"], "question": self.topic["question"]},
             "speech_seconds": round(sum(t.get("duration_s", 0) for t in self.turn_scores)),
+            "checklist": checklist_items(self.checklist, self.language),
             "window": SPEECH_WINDOW_S,
             "avg": {
                 "wpm": avg("wpm"),

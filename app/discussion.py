@@ -126,6 +126,7 @@ def topic_for(topic_index: int, language: str = "ms") -> dict:
 # --------------------------------------------------------------------------
 import json  # noqa: E402
 import os  # noqa: E402
+import re  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -258,6 +259,145 @@ def meeting_brief(topic: dict, language: str = "ms") -> dict:
             for r in CLUB_ROLES
         ],
     }
+
+
+# --------------------------------------------------------------------------
+# The speech checklist — what the room is listening for
+#
+# PREP is what the pre-meeting brief already teaches (Point, Reason, Example,
+# restate Point), so the room holds the speaker to exactly that, plus the one
+# beat a discussion adds: answering the challenge. The panel pushes for
+# whatever is still missing, the browser ticks items off live, and the
+# meeting closes when the speech is actually complete — not after a fixed
+# number of passes.
+# --------------------------------------------------------------------------
+SPEECH_CHECKLIST = [
+    {
+        "key": "point",
+        "ms": "Pendirian yang jelas",
+        "en": "A clear stance",
+        "ask_ms": "nyatakan pendirian anda dengan jelas",
+        "ask_en": "state your position clearly",
+    },
+    {
+        "key": "reason",
+        "ms": "Sebab yang menyokong",
+        "en": "A supporting reason",
+        "ask_ms": "beri sebab kenapa anda berpendirian begitu",
+        "ask_en": "give the reason behind that position",
+    },
+    {
+        "key": "example",
+        "ms": "Satu contoh konkrit",
+        "en": "One concrete example",
+        "ask_ms": "beri satu contoh yang spesifik dan nyata",
+        "ask_en": "give one specific, concrete example",
+    },
+    {
+        "key": "rebuttal",
+        "ms": "Jawapan kepada sanggahan",
+        "en": "An answer to the challenge",
+        "ask_ms": "jawab sanggahan yang dilemparkan kepada anda",
+        "ask_en": "answer the challenge that was put to you",
+    },
+    {
+        "key": "close",
+        "ms": "Penutup yang kuat",
+        "en": "A strong close",
+        "ask_ms": "tutup dengan mengulang pendirian anda dalam satu ayat yang kuat",
+        "ask_en": "close by restating your position in one strong sentence",
+    },
+]
+
+_CHECKLIST_KEYS = [c["key"] for c in SPEECH_CHECKLIST]
+
+# Deterministic fallback — discourse markers a learner actually uses. Never
+# as good as the model's read, but the checklist must never freeze the room
+# just because vLLM is down: a missing tick only ever costs one more pass.
+_MARKERS = {
+    "point": ("pada pendapat saya", "saya rasa", "saya percaya", "pendirian saya", "bagi saya",
+              "in my opinion", "i think", "i believe", "my position", "my stance"),
+    "reason": ("kerana", "sebab", "oleh itu", "because", "since", "that is why", "the reason"),
+    "example": ("contoh", "misalnya", "umpamanya", "seperti", "example", "for instance",
+                "such as", "like when"),
+    "rebuttal": ("tetapi", "namun", "walaupun", "sebaliknya", "memang", "but", "however",
+                 "although", "even if", "i agree that", "saya faham"),
+    "close": ("kesimpulannya", "akhir kata", "itu sahaja", "ringkasnya", "terima kasih",
+              "in conclusion", "to conclude", "to close", "finally", "that is my"),
+}
+
+
+def _checklist_fallback(spoken: str) -> dict:
+    low = spoken.lower()
+    return {k: any(m in low for m in _MARKERS[k]) for k in _CHECKLIST_KEYS}
+
+
+def evaluate_checklist(question: str, spoken: str, language: str = "ms") -> dict:
+    """Which parts of a complete Table Topics answer the speaker has actually
+    delivered so far, judged over everything they've said in the meeting.
+
+    Returns {key: bool} for every SPEECH_CHECKLIST key. Falls back to marker
+    matching if the LLM is unavailable or answers with anything unparseable —
+    the room must keep moving either way."""
+    if not spoken.strip():
+        return {k: False for k in _CHECKLIST_KEYS}
+    try:
+        import requests
+
+        from .content_scoring import VLLM_BASE_URL, VLLM_MODEL, strip_thinking
+
+        prompt = (
+            f"Table Topic question: {question}\n"
+            f"Everything the speaker has said so far: {spoken}\n\n"
+            "Has the speaker delivered each of these, anywhere in what they said? "
+            "Judge generously — this is impromptu speech by a language learner, not an essay.\n"
+            "- point: they state a clear position on the question\n"
+            "- reason: they give at least one reason supporting that position\n"
+            "- example: they give a specific, concrete example (not a vague generality)\n"
+            "- rebuttal: they answer a counter-argument or concede-then-push-back\n"
+            "- close: they wrap up, restating their position as a conclusion\n\n"
+            'Return ONLY a JSON object of booleans, e.g. {"point": true, "reason": true, '
+            '"example": false, "rebuttal": false, "close": false}'
+        )
+        resp = requests.post(
+            f"{VLLM_BASE_URL}/v1/chat/completions",
+            json={
+                "model": VLLM_MODEL,
+                "messages": [
+                    {"role": "system", "content": "You are a strict JSON API. Reply with ONLY a JSON object of booleans, no markdown, no explanation. /no_think"},
+                    {"role": "user", "content": prompt},
+                ],
+                "max_tokens": 120,
+                "temperature": 0.1,
+                "chat_template_kwargs": {"enable_thinking": False},
+            },
+            timeout=12,
+        )
+        resp.raise_for_status()
+        raw = strip_thinking(resp.json()["choices"][0]["message"]["content"])
+        match = re.search(r"\{.*\}", raw, re.DOTALL)
+        if not match:
+            return _checklist_fallback(spoken)
+        data = json.loads(match.group(0))
+        return {k: bool(data.get(k, False)) for k in _CHECKLIST_KEYS}
+    except Exception:
+        return _checklist_fallback(spoken)
+
+
+def checklist_items(state: dict, language: str = "ms") -> list[dict]:
+    """The checklist as the browser renders it: label + done flag, in order."""
+    lang = "ms" if language == "ms" else "en"
+    return [{"key": c["key"], "label": c[lang], "done": bool(state.get(c["key"]))}
+            for c in SPEECH_CHECKLIST]
+
+
+def missing_item(state: dict, language: str = "ms") -> dict | None:
+    """The first thing the speech still needs — what the panel pushes for."""
+    lang = "ms" if language == "ms" else "en"
+    for c in SPEECH_CHECKLIST:
+        if not state.get(c["key"]):
+            return {"key": c["key"], "label": c[lang], "ask": c[f"ask_{lang}"]}
+    return None
 
 
 def meeting_instructions(topic: dict, language: str = "ms") -> str:
