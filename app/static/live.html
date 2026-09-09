@@ -437,7 +437,25 @@ async function startCall(){
 
     room=new Room();
     window.__room = room;   // debug/inspection hook
-    room.on(RoomEvent.TrackSubscribed,(track)=>{ if(track.kind===Track.Kind.Audio) track.attach($('agentAudio')); });
+    /* Every audio track gets its OWN element. The room publishes two of them:
+       the session's TTS output (every spoken line) and, separately, the
+       cached opener's track. Attaching both to one shared <audio> meant the
+       opener replaced the session track's attachment, and unpublishing the
+       opener when it finished left that element with no source — so the
+       whole room went silent after the welcome while the stage kept lighting
+       up (the visuals ride the data channel, not audio). */
+    room.on(RoomEvent.TrackSubscribed,(track)=>{
+      if(track.kind!==Track.Kind.Audio) return;
+      const el=track.attach();          // a fresh element for THIS track
+      el.autoplay=true;
+      el.dataset.lkTrack=track.sid||'';
+      $('agentAudio').insertAdjacentElement('afterend', el);
+      el.play&&el.play().catch(()=>{}); // already gesture-unlocked by "Join"
+    });
+    room.on(RoomEvent.TrackUnsubscribed,(track)=>{
+      if(track.kind!==Track.Kind.Audio) return;
+      track.detach().forEach(el=>{ if(el.id!=='agentAudio') el.remove(); });
+    });
     // Two signals drive the stage:
     //  - lk.agent.state (idle/listening/thinking/speaking) for motion, and
     //  - active_role data messages for WHO has the floor.
