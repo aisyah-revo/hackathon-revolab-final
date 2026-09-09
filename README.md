@@ -47,16 +47,16 @@ it live*:
   coach. The Malay signposting drill (`bm_lisan`)
   lives in this same family: answer an impromptu Malay opinion question and
   see whether you signposted it — "pada pendapat saya", "sebagai contoh" —
-  checked against what Revolab STT actually heard. So does **Learn from a
-  world leader**: pick Barack Obama or Tun Dr Mahathir Mohamad, and a
-  hand-picked clip of theirs goes through the exact same Revolab STT ruler —
-  pace, pauses, fillers, measured the way yours are — plus a local-vLLM
-  structural read naming real rhetorical techniques (rule of three,
-  anaphora, concession-then-rebuttal…), each backed by a quote checked
-  verbatim against the transcript (`app/speech_analysis.py` +
-  `app/rhetoric_analysis.py`; only the transcript and numbers are kept, the
-  audio is discarded). Then answer a random Table Topic yourself for a
-  them-vs-you comparison on delivery and structure.
+  checked against what Revolab STT actually heard. So does **Speak like a
+  world leader**: pick Barack Obama or Tun Dr Mahathir Mohamad, take one
+  rhetorical technique they're known for (rule of three, anaphora, concede-
+  then-turn…), see what it sounds like and why it works — then use it out
+  loud on a Table Topic. Whether you actually landed it is judged by
+  `app/rhetoric_analysis.py`, which backs every claim with a quote checked
+  verbatim against your own transcript, so "you used anaphora" is always
+  evidenced by words you really said (`app/leader_style.py`). Your delivery
+  sits against the range prepared oratory lives in — deliberately slower
+  than conversation, almost no fillers.
 - **Laporan** — every scored pass (practice or club meeting) lands in
   history and draws the trajectory on the home page, so progress is visible,
   not felt.

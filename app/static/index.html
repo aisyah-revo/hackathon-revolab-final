@@ -83,6 +83,28 @@
   .preset-card{ text-align:left; }
   .preset-card h2{ font-size:1.05rem; }
   .preset-card p{ font-size:0.85rem; }
+
+  /* ---------- speak like a leader: the technique drill ---------- */
+  .tech-what{ font-size:1.02rem; font-weight:600; margin:0; line-height:1.55; }
+  /* Worked examples are labelled by kind. A real documented line and one
+     written here to show the shape are NOT the same claim, and the page has
+     to say which is which. */
+  .ex-block{ padding:16px 18px; border-radius:12px; background:var(--paper-2); border:1px solid var(--line); }
+  .ex-tag{ display:inline-block; font-size:0.64rem; font-weight:800; letter-spacing:.09em;
+    text-transform:uppercase; padding:3px 9px; border-radius:99px; margin-bottom:10px; }
+  .ex-tag.ex-quote{ background:var(--berry-soft); color:var(--berry-2); }
+  .ex-tag.ex-illus{ background:var(--warn-soft); color:var(--warn); }
+  .ex-line{ margin:0; font-size:1.08rem; line-height:1.6; font-style:italic; color:var(--text); }
+
+  .v-head{ font-size:1.05rem; font-weight:750; margin-bottom:8px; }
+  .v-head.landed{ color:var(--good); }
+  .v-head.missed{ color:var(--warn); }
+  .v-evidence{ margin:0; font-size:1rem; font-style:italic; color:var(--text);
+    padding-left:12px; border-left:3px solid var(--good); }
+  .v-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .v-chip{ font-size:0.8rem; font-weight:650; padding:6px 12px; border-radius:99px; }
+  .v-chip.ok{ background:var(--good-soft); color:var(--good); }
+  .v-chip.off{ background:var(--warn-soft); color:var(--warn); }
   .mode-grid.compact{ grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
   .goal-card{ text-align:left; }
   .goal-card h2{ font-size:1rem; }
@@ -441,7 +463,7 @@
   </div>
 
   <h1 class="h-hero" style="font-size:2rem;">Learn from a world leader</h1>
-  <p class="sub">Pick a speaker — see exactly how they structure and deliver a speech, measured the same way every answer here is measured — then answer a topic of your own and try to match them.</p>
+  <p class="sub">Pick a speaker, take one technique they're known for, and practise it out loud. We check whether you actually landed it — quoting your own words back as the proof.</p>
 
   <div class="card" id="speechPresetCard" style="margin-top:22px;">
     <div class="section-head"><span class="section-title">Choose a speaker</span></div>
@@ -450,33 +472,24 @@
   </div>
 
   <div class="stack hidden" id="speechReport" style="margin-top:20px;">
-    <div class="card">
+    <div class="card" id="techniquePickCard">
       <div class="section-head">
         <span class="section-title" id="speechTitle">Speech analysis</span>
         <span class="muted" id="speechMeta"></span>
       </div>
-      <div class="metric-grid" id="speechMetricGrid"></div>
-      <div class="timeline" id="speechTimeline" style="margin-top:18px;"></div>
-      <div class="tl-axis" id="speechTimelineAxis"></div>
-      <div class="tl-legend">
-        <span><i class="swatch" style="background:var(--berry)"></i> speaking</span>
-        <span><i class="swatch" style="background:rgba(168,38,75,0.4)"></i> hesitation pause (1.2s+)</span>
+      <p class="muted" id="leaderKnownFor" style="max-width:60ch; line-height:1.6;"></p>
+      <div class="mode-grid compact" id="techniqueGrid" style="margin-top:16px;"></div>
+    </div>
+
+    <div class="card hidden" id="techniqueCard">
+      <div class="section-head">
+        <span class="section-title" id="techniqueName"></span>
+        <button class="btn btn-ghost btn-sm" id="techniqueBackBtn">← Other techniques</button>
       </div>
+      <div id="techniqueBody"></div>
     </div>
 
-    <div class="card">
-      <div class="section-head"><span class="section-title">What they said</span></div>
-      <div class="transcript" id="speechTranscript" style="font-weight:400;"></div>
-    </div>
-
-    <div class="card">
-      <div class="section-head"><span class="section-title">How they structured it</span></div>
-      <div id="speechTechniques"></div>
-      <p class="muted" style="margin-top:14px; margin-bottom:6px;">What's missing, even from a great speaker:</p>
-      <div class="notes-list" id="speechGaps"></div>
-    </div>
-
-    <div class="card">
+    <div class="card hidden" id="mimicTopicCard">
       <div class="section-head"><span class="section-title">Your topic</span></div>
       <div class="question-text" id="mimicTopicText" style="font-size:1.15rem;">Loading a topic…</div>
       <p class="muted" id="mimicHint" style="margin-top:10px;"></p>
@@ -484,6 +497,7 @@
         <button class="btn btn-primary" id="mimicMicBtn"><span class="btn-icon" data-icon="mic"></span> Start speaking</button>
       </div>
       <p class="muted" id="mimicCaption" style="margin-top:10px;"></p>
+      <div class="hidden" id="techniqueVerdict" style="margin-top:16px;"></div>
       <div class="metric-grid hidden" id="mimicMetricGrid" style="margin-top:18px;"></div>
       <div id="mimicTechniques" style="margin-top:14px;"></div>
       <div class="notes-list hidden" id="mimicGaps" style="margin-top:10px;"></div>
@@ -493,13 +507,6 @@
       <div class="callout callout-focus hidden" id="mimicModelBox" style="margin-top:12px;"></div>
     </div>
 
-    <div class="card hidden" id="compareCard">
-      <div class="section-head"><span class="section-title">Them vs. you</span></div>
-      <div class="table-scroll">
-        <table class="report-table" id="compareTable"></table>
-      </div>
-      <div class="notes-list" id="compareTakeaway" style="margin-top:16px;"></div>
-    </div>
   </div>
 </div>
 
@@ -616,6 +623,7 @@ $('backHome').onclick=goHome;
 $('reportHomeBtn').onclick=goHome;
 $('navHome').onclick=goHome;
 $('speechBack').onclick=goHome;
+$('techniqueBackBtn').onclick=backToTechniques;
 $('baselineBtn').onclick=()=>{ show(sessionView); startMode('practice'); };
 
 /* ---------- setup ---------- */
@@ -1068,7 +1076,7 @@ $('printReportBtn').onclick=()=>window.print();
 $('restartBtn').onclick=()=>{ show(sessionView); startMode(mode, bmThemeId); };
 
 /* ---------- learn from a speech ---------- */
-let lastSpeechAnalysis=null, lastMimicAnalysis=null, lastMimicStructure=null, lastTopic=null;
+let lastMimicAnalysis=null, lastMimicStructure=null, lastTopic=null;
 let mimicRecorder=null, mimicChunks=[], mimicStream=null;
 
 function renderTechniques(containerId, techniques){
@@ -1088,13 +1096,20 @@ function renderGaps(containerId, gaps){
   el.innerHTML=gaps.map(g=>`<p>${g}</p>`).join('');
 }
 
+/* ---------- Speak like a leader ----------
+   You cannot practise a statistic. So instead of measuring someone else's
+   clip and showing you their numbers, this hands you ONE technique the
+   speaker is known for, shows what it sounds like, and asks you to use it —
+   then checks whether you actually did, quoting your own words back. */
+let currentLeader=null, currentTechnique=null;
+
 async function loadSpeechPresets(){
-  const presets=await (await fetch('/api/speech-presets')).json();
-  $('presetGrid').innerHTML=presets.map(p=>`
+  const leaders=await (await fetch('/api/leaders')).json();
+  $('presetGrid').innerHTML=leaders.map(p=>`
     <button class="mode-card preset-card" data-preset="${p.id}">
       <div class="icon" data-icon="cap"></div>
       <h2>${p.name}</h2>
-      <p>${p.title}<br><span class="muted">${p.clip_label}</span></p>
+      <p>${p.title}<br><span class="muted">${p.technique_count} techniques to practise</span></p>
     </button>`).join('');
   document.querySelectorAll('#presetGrid .mode-card').forEach(card=>{
     card.onclick=()=>pickPreset(card.dataset.preset);
@@ -1103,20 +1118,99 @@ async function loadSpeechPresets(){
 
 async function pickPreset(id){
   document.querySelectorAll('#presetGrid .mode-card').forEach(c=>c.disabled=true);
-  $('speechStatus').textContent='Fetching and transcribing the speech… this can take up to a minute the first time.';
-  $('speechReport').classList.add('hidden');
+  $('speechStatus').textContent='';
   try{
-    const f=new FormData(); f.append('preset',id);
-    const res=await fetch('/api/analyze-speech',{method:'POST',body:f});
-    if(!res.ok){
-      let msg='Could not analyze that clip.';
-      try{ msg=(await res.json()).detail||msg; }catch(e){}
-      throw new Error(msg);
-    }
-    renderSpeechReport(await res.json());
-    $('speechStatus').textContent='';
-  }catch(e){ $('speechStatus').textContent=e.message; }
+    currentLeader=await (await fetch('/api/leader/'+id)).json();
+    renderTechniquePicker(currentLeader);
+  }catch(e){ $('speechStatus').textContent='Could not load that speaker — try again.'; }
   document.querySelectorAll('#presetGrid .mode-card').forEach(c=>c.disabled=false);
+}
+
+function renderTechniquePicker(spk){
+  currentTechnique=null;
+  $('speechTitle').textContent=`${spk.name} — ${spk.title}`;
+  $('speechMeta').textContent='Pick a technique to practise';
+  $('leaderKnownFor').textContent=spk.known_for;
+  $('techniqueGrid').innerHTML=spk.techniques.map(t=>`
+    <button class="mode-card" data-tech="${t.key}">
+      <h2>${t.name}</h2>
+      <p>${t.what}</p>
+    </button>`).join('');
+  document.querySelectorAll('#techniqueGrid .mode-card').forEach(c=>{
+    c.onclick=()=>pickTechnique(c.dataset.tech);
+  });
+  $('speechReport').classList.remove('hidden');
+  $('techniqueCard').classList.add('hidden');
+  $('mimicTopicCard').classList.add('hidden');
+  $('techniquePickCard').classList.remove('hidden');
+  hydrateIcons();
+  window.scrollTo({top:$('speechReport').offsetTop-20, behavior:'smooth'});
+}
+
+function pickTechnique(key){
+  const t=(currentLeader.techniques||[]).find(x=>x.key===key);
+  if(!t) return;
+  currentTechnique=t;
+  const kindLabel = t.example_kind==='quote'
+    ? `<span class="ex-tag ex-quote">His words</span>`
+    : `<span class="ex-tag ex-illus">Illustration — not a quote</span>`;
+  $('techniqueName').textContent=t.name;
+  $('techniqueBody').innerHTML=`
+    <p class="tech-what">${t.what}</p>
+    <p class="muted" style="margin:8px 0 16px;"><b>Why it works:</b> ${t.why}</p>
+    <div class="ex-block">
+      ${kindLabel}
+      <p class="ex-line">“${t.example}”</p>
+      <p class="muted" style="margin:6px 0 0; font-size:0.83rem;">${t.example_note}</p>
+    </div>
+    <div class="callout callout-focus" style="margin-top:16px;">
+      <b>Your turn:</b> ${t.drill}
+    </div>`;
+  $('techniquePickCard').classList.add('hidden');
+  $('techniqueCard').classList.remove('hidden');
+  $('mimicTopicCard').classList.remove('hidden');
+  $('mimicHint').textContent=t.drill;
+  resetMimicUi();
+  loadRandomTopic(currentLeader);
+  hydrateIcons();
+  window.scrollTo({top:$('techniqueCard').offsetTop-20, behavior:'smooth'});
+}
+
+function backToTechniques(){
+  $('techniqueCard').classList.add('hidden');
+  $('mimicTopicCard').classList.add('hidden');
+  $('techniquePickCard').classList.remove('hidden');
+  window.scrollTo({top:$('speechReport').offsetTop-20, behavior:'smooth'});
+}
+
+/* Did they land it? Evidence is always a verbatim quote from their own
+   words — the detector drops any quote it can't find in the transcript. */
+function renderTechniqueVerdict(v){
+  const box=$('techniqueVerdict');
+  const pace=v.pace, fil=v.fillers;
+  const chip=(ok,txt)=>`<span class="v-chip ${ok?'ok':'off'}">${txt}</span>`;
+  const others=(v.other_techniques||[]).filter(t=>t&&t.name);
+  box.innerHTML=`
+    <div class="v-head ${v.landed?'landed':'missed'}">
+      ${v.landed
+        ? `✓ You used ${currentTechnique.name.toLowerCase()}`
+        : `Not yet — ${currentTechnique.name.toLowerCase()} didn't come through`}
+    </div>
+    ${v.landed && v.evidence
+      ? `<p class="v-evidence">“${v.evidence}”</p>
+         <p class="muted" style="margin:4px 0 0; font-size:0.85rem;">${v.evidence_note||''}</p>`
+      : `<p class="muted" style="margin:6px 0 0;">${currentTechnique.drill} Try again — say it out loud, don't just think it.</p>`}
+    <div class="v-chips">
+      ${chip(pace.verdict==='in range', `Pace ${pace.value} wpm · target ${pace.target[0]}–${pace.target[1]}`)}
+      ${chip(fil.verdict==='in range', `Fillers ${fil.value} · target ≤${fil.target}`)}
+    </div>
+    <p class="muted" style="margin:10px 0 0; font-size:0.83rem;">${
+      pace.verdict!=='in range' ? pace.note : (fil.verdict!=='in range' ? fil.note : 'Delivery is sitting where prepared oratory sits.')
+    }</p>
+    ${others.length?`<p class="muted" style="margin:14px 0 4px; font-size:0.85rem;">You also used, without being asked:</p>
+      ${others.slice(0,2).map(t=>`<div class="technique-item"><span class="tname">${t.name}</span>
+        <p class="tquote">“${t.quote}”</p></div>`).join('')}`:''}`;
+  box.classList.remove('hidden');
 }
 
 function renderTimelineInto(tlId,axisId,segments,duration){
@@ -1156,18 +1250,11 @@ function deliveryMetricGrid(d){
     metricCard({label:'Clarity', value:d.clarity_pct+'%', cls:d.clarity_pct>=80?'good':(d.clarity_pct>=60?'warn':'bad'), note:'How cleanly it transcribed'});
 }
 
-function renderSpeechReport(d){
-  lastSpeechAnalysis=d;
-  $('speechTitle').textContent=`${d.name} — ${d.leader_title}`;
-  $('speechMeta').textContent=`${d.clip_label} · ${d.duration_s}s clip of ${d.source_duration_s?Math.round(d.source_duration_s/60)+' min':'?'} original`;
-  $('speechMetricGrid').innerHTML=deliveryMetricGrid(d);
-  renderTimelineInto('speechTimeline','speechTimelineAxis', d.segments, d.duration_s);
-  $('speechTranscript').textContent = d.transcript || '(nothing recognised)';
-  const st=d.structure||{techniques:[],gaps:[]};
-  renderTechniques('speechTechniques', st.techniques);
-  renderGaps('speechGaps', st.gaps);
-  $('speechReport').classList.remove('hidden');
-  $('compareCard').classList.add('hidden');
+/* Clears the attempt area between techniques, so a verdict from the last
+   technique can never linger next to a new one's instruction. */
+function resetMimicUi(){
+  $('techniqueVerdict').classList.add('hidden');
+  $('techniqueVerdict').innerHTML='';
   $('mimicMetricGrid').classList.add('hidden');
   $('mimicTechniques').innerHTML='';
   $('mimicGaps').classList.add('hidden');
@@ -1176,22 +1263,22 @@ function renderSpeechReport(d){
   $('mimicMicBtn').innerHTML='<span class="btn-icon" data-icon="mic"></span> Start speaking';
   $('mimicModelRow').classList.add('hidden');
   $('mimicModelBox').classList.add('hidden'); $('mimicModelBox').innerHTML='';
-  $('mimicModelBtn').disabled=false; $('mimicModelBtn').innerHTML='<span class="btn-icon" data-icon="spark"></span> See a model answer';
+  $('mimicModelBtn').disabled=false;
+  $('mimicModelBtn').innerHTML='<span class="btn-icon" data-icon="spark"></span> See a model answer';
   lastMimicAnalysis=null; lastMimicStructure=null;
-  loadRandomTopic(d);
+  hydrateIcons();
 }
 
-async function loadRandomTopic(speaker){
+async function loadRandomTopic(){
   $('mimicTopicText').textContent='Loading a topic…';
   try{
     const t=await (await fetch('/api/random-topic?language=en')).json();
     lastTopic=t;
     $('mimicTopicText').textContent=t.question;
-    const names=(speaker.structure && speaker.structure.techniques || []).map(x=>x.name);
-    $('mimicHint').textContent=names.length
-      ? `Try structuring your answer the way ${speaker.name} did — reach for ${names.join(', ')}.`
-      : `Answer in your own words — we'll measure your structure the same way.`;
   }catch(e){ $('mimicTopicText').textContent='Could not load a topic — try again.'; }
+  // the drill instruction owns this line — the topic is just what you talk
+  // about, the technique is what's actually being practised
+  if(currentTechnique) $('mimicHint').textContent=currentTechnique.drill;
 }
 
 function renderMimicReport(d){
@@ -1206,42 +1293,11 @@ function renderMimicReport(d){
   }
 }
 
-function renderCompare(){
-  if(!lastSpeechAnalysis||!lastMimicAnalysis) return;
-  const s=lastSpeechAnalysis, m=lastMimicAnalysis;
-  const rows=[
-    ['Pace', s.wpm+' wpm', m.wpm+' wpm'],
-    ['Filler words', s.filler_count, m.filler_count],
-    ['Pauses', s.pause_count, m.pause_count],
-    ['Clarity', s.clarity_pct+'%', m.clarity_pct+'%'],
-  ];
-  $('compareTable').innerHTML = `<tr><th>Metric</th><th>Them</th><th>You</th></tr>`
-    + rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
-
-  const notes=[];
-  const wpmDiff=m.wpm-s.wpm;
-  if(Math.abs(wpmDiff)>=20) notes.push(wpmDiff>0
-    ? `You spoke ${wpmDiff} wpm faster than them — try slowing down to match their control.`
-    : `You spoke ${Math.abs(wpmDiff)} wpm slower than them — a bit more energy would close the gap.`);
-  if(m.filler_count>s.filler_count) notes.push(`They used ${s.filler_count} filler word${s.filler_count===1?'':'s'} to your ${m.filler_count} — notice how comfortable they are with silence instead.`);
-  if(m.pause_count<s.pause_count) notes.push(`They paused ${s.pause_count} time${s.pause_count===1?'':'s'} deliberately; you paused ${m.pause_count} — a practiced pause reads as confidence, not hesitation.`);
-
-  const theirNames=(s.structure&&s.structure.techniques||[]).map(t=>t.name);
-  const yourNames=(lastMimicStructure&&lastMimicStructure.techniques||[]).map(t=>t.name);
-  const shared=theirNames.filter(n=>yourNames.includes(n));
-  const missed=theirNames.filter(n=>!yourNames.includes(n));
-  if(shared.length) notes.push(`You both used ${shared.join(', ')} — that's a real match in structure, not just delivery.`);
-  if(missed.length) notes.push(`${s.name} used ${missed.join(', ')} that you didn't reach for this time — worth trying next attempt.`);
-  if(!notes.length) notes.push('Your delivery numbers are close to theirs on every measure — a strong match.');
-  $('compareTakeaway').innerHTML = notes.map(t=>`<p>${t}</p>`).join('');
-  $('compareCard').classList.remove('hidden');
-}
-
 async function submitMimicAttempt(blob){
   const f=new FormData();
   f.append('audio',blob,'attempt.webm');
   f.append('question', lastTopic ? lastTopic.question : 'Speak on any topic');
-  f.append('category', lastSpeechAnalysis ? `Structured like ${lastSpeechAnalysis.name}` : 'Speech mimic');
+  f.append('category', currentTechnique ? `${currentLeader.name} · ${currentTechnique.name}` : 'Speech mimic');
   f.append('mode','speech_mimic');
   f.append('language', currentLanguage);
   f.append('persona',currentPersona);
@@ -1250,15 +1306,19 @@ async function submitMimicAttempt(blob){
     if(!res.ok) throw new Error('failed');
     lastMimicAnalysis=await res.json();
     renderMimicReport(lastMimicAnalysis);
-    $('mimicCaption').textContent='Reading your structure…';
+    $('mimicCaption').textContent='Checking whether you landed the technique…';
+    // one call: detects the technique in THEIR OWN words (verbatim-checked)
+    // and sits their real measured delivery against the oratory targets
     const sf=new FormData();
+    sf.append('technique_key', currentTechnique ? currentTechnique.key : '');
     sf.append('transcript', lastMimicAnalysis.transcript||'');
-    sf.append('speaker_label','you');
-    const sres=await fetch('/api/analyze-structure',{method:'POST',body:sf});
-    lastMimicStructure = sres.ok ? await sres.json() : {techniques:[],gaps:[]};
-    renderTechniques('mimicTechniques', lastMimicStructure.techniques);
+    sf.append('wpm', lastMimicAnalysis.wpm||0);
+    sf.append('filler_count', lastMimicAnalysis.filler_count||0);
+    const sres=await fetch('/api/score-technique',{method:'POST',body:sf});
+    const verdict = sres.ok ? await sres.json() : null;
+    lastMimicStructure = (verdict && verdict.structure) || {techniques:[],gaps:[]};
+    if(verdict && currentTechnique) renderTechniqueVerdict(verdict);
     renderGaps('mimicGaps', lastMimicStructure.gaps);
-    renderCompare();
     $('mimicCaption').textContent='';
   }catch(e){ $('mimicCaption').textContent='Something went wrong analysing that — try again.'; }
   $('mimicMicBtn').disabled=false;

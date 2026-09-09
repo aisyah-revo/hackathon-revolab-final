@@ -23,7 +23,7 @@ from .history import get_history, record_attempt
 from .discussion import TABLE_TOPICS, generate_opener, meeting_brief, topic_for
 from .prompts import LANGUAGE_NAMES, PERSONAS, PROMPTS
 from .rhetoric_analysis import analyze_structure
-from .speech_analysis import PRESET_SPEAKERS, SpeechAnalysisError, analyze_preset
+from .leader_style import ORATORY_TARGETS, leader, leader_list, score_attempt
 
 app = FastAPI(title="Residuals — Revolab Speaking Coach")
 
@@ -301,37 +301,36 @@ async def api_practice(
     }
 
 
-@app.get("/api/speech-presets")
-def api_speech_presets():
-    """The two world-leader presets learners can pick from — never an
-    arbitrary link, so the demo doesn't depend on whatever gets pasted in."""
-    return [
-        {"id": p["id"], "name": p["name"], "title": p["title"], "clip_label": p["clip_label"]}
-        for p in PRESET_SPEAKERS.values()
-    ]
+@app.get("/api/leaders")
+def api_leaders():
+    """The speakers you can practise after, and what each is known for."""
+    return leader_list()
 
 
-@app.post("/api/analyze-speech")
-async def api_analyze_speech(preset: str = Form(...)):
-    """Learn from a real speech: fetch the fixed clip for this preset leader,
-    transcribe it with Revolab STT, and measure it with the same delivery
-    analytics used everywhere else, plus an LLM structural/rhetorical read —
-    never the original audio/video, only the derived transcript and numbers
-    leave this call. Cached after the first request per leader."""
-    try:
-        return analyze_preset(preset)
-    except SpeechAnalysisError as e:
-        raise HTTPException(400, str(e))
-    except Exception:
-        logger.exception("/api/analyze-speech failed for preset=%s", preset)
-        raise HTTPException(502, "Could not analyze that speech right now. Try again in a moment.")
+@app.get("/api/leader/{leader_id}")
+def api_leader(leader_id: str):
+    """One speaker's full technique set — what each technique is, why it
+    works, what it sounds like, and the drill instruction for practising it."""
+    spk = leader(leader_id)
+    if not spk:
+        raise HTTPException(404, "No such speaker.")
+    return {**spk, "targets": ORATORY_TARGETS}
 
 
-@app.post("/api/analyze-structure")
-async def api_analyze_structure(transcript: str = Form(""), speaker_label: str = Form("you")):
-    """The same LLM structural/rhetorical read used for the preset leaders,
-    run on the learner's own transcript so the two are directly comparable."""
-    return analyze_structure(transcript, speaker_label=speaker_label)
+@app.post("/api/score-technique")
+async def api_score_technique(
+    technique_key: str = Form(...),
+    transcript: str = Form(""),
+    wpm: int = Form(0),
+    filler_count: int = Form(0),
+):
+    """Did this attempt actually land the technique? Judged by the same
+    verbatim-quote-checked detector used everywhere else, so the verdict is
+    always backed by words the learner really said."""
+    structure = analyze_structure(transcript, speaker_label="you")
+    result = score_attempt(technique_key, structure,
+                           {"wpm": wpm, "filler_count": filler_count})
+    return {**result, "structure": structure}
 
 
 @app.post("/api/suggest-reply")

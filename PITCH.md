@@ -103,19 +103,18 @@ identity is speech practice.
    impromptu opinion question, checked against whether you said "pada
    pendapat saya", "sebagai contoh" — the one part of the old BM lesson
    that survived, because it's real STT-scored speech), and **Learn from a
-   world leader** — pick one of two fixed presets, Barack Obama (2017
-   Farewell Address) or Tun Dr Mahathir Mohamad (2019 UN General Assembly);
-   a hand-picked clip is fetched (ranged download, never the whole video,
-   cached after the first request), transcribed by Revolab STT, measured
-   on the same pace/filler/pause/clarity ruler, and read for structure by
-   the local vLLM — named techniques (rule of three, anaphora, concession-
-   then-rebuttal…) each backed by a quote checked verbatim against the real
-   transcript before it's shown, plus the biggest structural gap even a
-   great speaker left. Then answer a random Table Topic yourself and get a
-   them-vs-you comparison on both delivery and structure
-   (`app/speech_analysis.py` + `app/rhetoric_analysis.py` — the original
-   audio is discarded the moment the request returns, only the transcript
-   and numbers persist)
+   world leader** — pick Barack Obama or Tun Dr Mahathir Mohamad, take one
+   technique they're known for (rule of three, anaphora, concede-then-turn,
+   rhetorical question…), see what it sounds like and why it works, then
+   use it out loud on a Table Topic. The same verbatim-checked detector
+   used everywhere else reads YOUR transcript and says whether you landed
+   it — quoting your own words back as the proof — and your measured
+   delivery sits against the range prepared oratory lives in
+   (`app/leader_style.py` + `app/rhetoric_analysis.py`). Nothing about the
+   leaders is presented as a measurement: technique attributions are
+   documented characteristics of their rhetoric, worked examples are
+   labelled as either a real quote or an illustration, and the only
+   measured numbers in the feature are yours
 2. **The Podium** (`/live.html`) — the flagship live meeting described above
 3. **Laporan** — every scored pass (drill or meeting) persists to SQLite
    and draws one trajectory on the home page (level over time, streak,
