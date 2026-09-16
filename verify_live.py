@@ -65,14 +65,15 @@ with sync_playwright() as p:
       rosterPreview: document.getElementById('roster').textContent,
       reportFn: typeof renderMeetingReport,
       stopLabel: document.getElementById('stopBtn').textContent.trim(),
-      title: document.querySelector('h1.h-section').textContent,
+      title: document.querySelector('h1').textContent,
       pageTitle: document.title,
       eyebrow: document.querySelector('.badge').textContent,
     })""")
     ok(a["brand"] == "The Podium", f"A: brand says The Podium ({a['brand']!r})")
     ok("Malam Kelab" not in a["pageTitle"] and "Club Night" not in a["pageTitle"] and "The Podium" in a["pageTitle"],
        f"A: browser tab title names The Podium, no leftover BM/gloss ({a['pageTitle']!r})")
-    ok("The Podium" in a["eyebrow"], f"A: The Podium kept as a badge, not the headline ({a['eyebrow']!r})")
+    ok("The Podium" not in a["title"] and len(a["eyebrow"].strip()) <= 30,
+       f"A: the learner is the headline, the venue is only a small label ({a['eyebrow']!r})")
     ok("Table Topics speaker" in a["title"], f"A: headline puts the learner on the programme ({a['title']!r})")
     ok(a["navClub"], "A: active nav is The Podium")
     ok(a["noModePills"] and a["noPersonaPills"], "A: interview-coach mode + persona pills removed")
