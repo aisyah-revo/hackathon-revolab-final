@@ -246,11 +246,11 @@
           <!-- Ahmad — Toastmaster of the Evening. Center seat: he owns the
                agenda. Amber, warm, a neat beard. -->
           <div class="podium p0" data-podium="0">
-            <div class="p-ring" style="background:#E0763C"></div>
+            <div class="p-ring" style="background:#C4883F"></div>
             <div class="p-face">
               <svg viewBox="0 0 200 200" aria-hidden="true">
                 <defs>
-                  <radialGradient id="gAhmad" cx="35%" cy="28%" r="85%"><stop offset="0%" stop-color="#F7CDAE"/><stop offset="100%" stop-color="#E0763C"/></radialGradient>
+                  <radialGradient id="gAhmad" cx="35%" cy="28%" r="85%"><stop offset="0%" stop-color="#EFD9B4"/><stop offset="100%" stop-color="#C4883F"/></radialGradient>
                 </defs>
                 <circle cx="100" cy="100" r="86" fill="url(#gAhmad)"/>
                 <ellipse cx="52" cy="118" rx="13" ry="7" fill="#E8879C" opacity="0.5"/>
@@ -278,8 +278,8 @@
                 <circle class="p-eye" cx="72" cy="92" r="9" fill="#16232A"/>
                 <circle class="p-eye" cx="128" cy="92" r="9" fill="#16232A"/>
                 <ellipse class="p-mouth" cx="100" cy="128" rx="14" ry="4" fill="#16232A"/>
-                <circle cx="34" cy="112" r="5" fill="#E0763C"/>
-                <circle cx="166" cy="112" r="5" fill="#E0763C"/>
+                <circle cx="34" cy="112" r="5" fill="#C4883F"/>
+                <circle cx="166" cy="112" r="5" fill="#C4883F"/>
               </svg>
             </div>
             <span class="p-name">Wei Ling<small>Ah-Counter</small></span>
@@ -352,7 +352,7 @@ const langPillsEl=$('langPills');
 const clubStage=$('clubStage'), statusText=$('statusText'), statusPill=$('statusPill');
 const startBtn=$('startBtn'), stopBtn=$('stopBtn'), clubBrief=$('clubBrief'), howCard=$('howCard');
 
-const AV_COLORS=['#E0763C','#C0398C','#3D8F7A'];
+const AV_COLORS=['#C4883F','#C0398C','#3D8F7A'];
 function setActive(c,b){ [...c.children].forEach(x=>x.classList.remove('active')); b.classList.add('active'); }
 function lock(l){ [...langPillsEl.children].forEach(b=>b.disabled=l); }
 const reportShown = () => !$('meetingReport').classList.contains('hidden');

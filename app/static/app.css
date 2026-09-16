@@ -18,27 +18,22 @@
 
 :root{
   /* ---- the club noticeboard and the paper pinned to it ---- */
-  --board:#EBE4F7;        /* the board itself — soft lilac, papered */
-  --board-2:#D9CFEC;      /* board, in shadow */
+  --board:#F1EAE7;        /* the board — warm paper grey, the faintest rose in it */
+  --board-2:#E2D6D2;      /* board, in shadow */
   --slip:#FFFFFF;         /* plain paper */
-  --slip-2:#FDF7FF;       /* barely-tinted stock */
-  /* the club's sign-up sheets come on whatever cardstock the shop had */
-  --stock-blush:#FFD6E6;
-  --stock-butter:#FFF0BE;
-  --stock-mint:#CDEFDE;
-  --stock-lilac:#E4D9FB;
-  --slip-pink:var(--stock-blush);
+  --slip-2:#FCF7F6;       /* the same paper, a shade warmer */
+  --slip-pink:#F7DEE4;    /* dusty blush cardstock — one sheet, not the whole board */
 
   /* ---- what is written on it ---- */
-  --ink:#3B2148;          /* deep aubergine — reads on every stock above */
-  --ink-soft:#63406F;
-  --ink-faint:#7E5C8B;
-  --pen:#DE2C86;          /* raspberry — the club's hand. THE accent. */
-  --pen-2:#B01565;        /* pressed harder */
-  --pen-soft:rgba(222,44,134,0.10);
+  --ink:#2E262C;          /* near-black, a trace of plum in it */
+  --ink-soft:#574B53;
+  --ink-faint:#7C6E77;
+  --pen:#BD456E;          /* dusty rose — the club's hand. Quiet, not candy. */
+  --pen-2:#95304F;        /* pressed harder */
+  --pen-soft:rgba(189,69,110,0.09);
 
-  --rule:rgba(59,33,72,0.16);
-  --rule-2:rgba(59,33,72,0.30);
+  --rule:rgba(46,38,44,0.15);
+  --rule-2:rgba(46,38,44,0.28);
 
   /* ---- the Timer's three cards. Semantic only, never decoration. ---- */
   --timer-green:#2F7D5E;
@@ -52,8 +47,8 @@
   --radius-lg:5px;
 
   /* paper pinned to a board: a contact edge, then a soft shadow beneath */
-  --lift:0 1px 0 rgba(255,255,255,0.75) inset, 0 1px 1px rgba(59,33,72,0.10), 0 9px 18px -10px rgba(59,33,72,0.40);
-  --lift-2:0 1px 0 rgba(255,255,255,0.75) inset, 0 2px 4px rgba(59,33,72,0.14), 0 24px 38px -18px rgba(59,33,72,0.50);
+  --lift:0 1px 0 rgba(255,255,255,0.75) inset, 0 1px 1px rgba(46,38,44,0.09), 0 9px 18px -10px rgba(46,38,44,0.34);
+  --lift-2:0 1px 0 rgba(255,255,255,0.75) inset, 0 2px 4px rgba(46,38,44,0.12), 0 22px 36px -18px rgba(46,38,44,0.42);
 
   /* ---- names the app already uses, pointed at the new system ---- */
   --paper:var(--board);   --paper-2:var(--board-2);
@@ -64,11 +59,12 @@
   --good:var(--timer-green); --good-soft:var(--green-soft);
   --warn:var(--timer-amber); --warn-soft:var(--amber-soft);
   --bad:var(--timer-red);    --bad-soft:var(--red-soft);
-  --panel-dark:#3B2148; --panel-dark-2:#55356A;
+  --panel-dark:#2E262C; --panel-dark-2:#463B43;
   --on-panel:#FFFCFA; --on-panel-soft:rgba(255,252,250,0.72);
   --blush:var(--pen-soft); --blush-2:rgba(232,21,111,0.30); --gold:var(--timer-green);
   --violet:var(--pen); --violet-2:var(--pen-2); --violet-soft:var(--pen-soft);
   --cyan:var(--timer-green); --pink:var(--slip-pink); --ink-2:var(--board-2);
+  --stock-blush:var(--slip-pink);
 }
 
 *{ box-sizing:border-box; }
@@ -78,11 +74,10 @@ html,body{ height:100%; }
 body{
   margin:0;
   background-color:var(--board);
+  /* a whisper of paper tooth, nothing you would call a pattern */
   background-image:
-    repeating-linear-gradient(90deg, rgba(255,255,255,0.34) 0 15px, transparent 15px 30px),
-    repeating-linear-gradient(0deg,  rgba(255,255,255,0.34) 0 15px, transparent 15px 30px),
-    repeating-linear-gradient(90deg, rgba(222,44,134,0.03) 0 15px, transparent 15px 30px),
-    repeating-linear-gradient(0deg,  rgba(222,44,134,0.03) 0 15px, transparent 15px 30px);
+    repeating-linear-gradient(101deg, rgba(255,255,255,0.30) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(11deg, rgba(120,90,100,0.028) 0 1px, transparent 1px 5px);
   color:var(--ink);
   font-family:'Karla', ui-sans-serif, system-ui, sans-serif;
   font-size:16px;
@@ -159,7 +154,7 @@ input, textarea{ caret-color:var(--pen); }
 .h-hero::after{
   content:''; display:block; height:13px; margin-top:6px; max-width:22ch;
   background-repeat:no-repeat; background-size:100% 100%;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 13' preserveAspectRatio='none'%3E%3Cpath d='M3 9C40 4 62 11 96 7s52-6 86-1 58 7 92 2' fill='none' stroke='%23DE2C86' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 13' preserveAspectRatio='none'%3E%3Cpath d='M3 9C40 4 62 11 96 7s52-6 86-1 58 7 92 2' fill='none' stroke='%23BD456E' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 .h-section{ font-size:1.5rem; font-weight:700; margin:0; letter-spacing:-0.02em; }
 .sub{ color:var(--ink-soft); font-size:1.02rem; line-height:1.65; margin-top:14px; max-width:62ch; }
@@ -236,13 +231,13 @@ button{ font-family:inherit; }
 .mode-card::after{
   content:''; position:absolute; top:-7px; left:50%; width:13px; height:13px;
   transform:translateX(-50%); border-radius:50%;
-  background:radial-gradient(circle at 34% 30%, #FF9ECB, var(--pen) 62%, var(--pen-2));
-  box-shadow:0 2px 3px rgba(59,33,72,0.4);
+  background:radial-gradient(circle at 34% 30%, #E08FA8, var(--pen) 60%, var(--pen-2));
+  box-shadow:0 2px 3px rgba(46,38,44,0.35);
 }
-.mode-grid > .mode-card:not(.featured):nth-child(4n+1){ transform:rotate(-0.7deg); background:var(--stock-butter); }
-.mode-grid > .mode-card:not(.featured):nth-child(4n+2){ transform:rotate(0.5deg); background:var(--stock-mint); }
-.mode-grid > .mode-card:not(.featured):nth-child(4n+3){ transform:rotate(-0.3deg); background:var(--stock-lilac); }
-.mode-grid > .mode-card:not(.featured):nth-child(4n+4){ transform:rotate(0.55deg); background:var(--slip); }
+.mode-grid > .mode-card:not(.featured):nth-child(4n+1){ transform:rotate(-0.6deg); }
+.mode-grid > .mode-card:not(.featured):nth-child(4n+2){ transform:rotate(0.45deg); background:var(--slip-2); }
+.mode-grid > .mode-card:not(.featured):nth-child(4n+3){ transform:rotate(-0.28deg); }
+.mode-grid > .mode-card:not(.featured):nth-child(4n+4){ transform:rotate(0.5deg); background:var(--slip-2); }
 .mode-card:hover{ transform:rotate(0deg) translateY(-5px) scale(1.012); box-shadow:var(--lift-2); }
 .mode-card .icon{ width:26px; height:26px; color:var(--pen); }
 .mode-card h2{ margin:0; font-size:1.14rem; font-weight:700; letter-spacing:-0.02em; }
@@ -262,8 +257,8 @@ button{ font-family:inherit; }
 .mode-card.featured::before{
   content:''; position:absolute; top:-7px; right:34px; width:15px; height:15px;
   border-radius:50%;
-  background:radial-gradient(circle at 34% 30%, #FF9ECB, var(--pen) 62%, var(--pen-2));
-  box-shadow:0 2px 3px rgba(59,33,72,0.4);
+  background:radial-gradient(circle at 34% 30%, #E08FA8, var(--pen) 60%, var(--pen-2));
+  box-shadow:0 2px 3px rgba(46,38,44,0.35);
 }
 .mode-card.featured:hover{ transform:rotate(-0.8deg) translateY(-5px); }
 .mode-card.featured h2{ font-family:'Gaegu',cursive; font-size:3.4rem; font-weight:700; color:var(--pen-2); line-height:0.95; }
@@ -411,7 +406,7 @@ button{ font-family:inherit; }
   display:flex; align-items:baseline; justify-content:space-between; gap:12px;
   margin-bottom:14px; padding-bottom:11px; border-bottom:none;
   background-repeat:no-repeat; background-position:0 100%; background-size:100% 6px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 6' preserveAspectRatio='none'%3E%3Cpath d='M1 4C60 1.6 110 5 168 3.2s120-2.6 180 .6' fill='none' stroke='%233B2148' stroke-opacity='.3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 6' preserveAspectRatio='none'%3E%3Cpath d='M1 4C60 1.6 110 5 168 3.2s120-2.6 180 .6' fill='none' stroke='%232E262C' stroke-opacity='.3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 .section-title{ font-size:1rem; font-weight:700; color:var(--ink); letter-spacing:-0.01em; }
 
