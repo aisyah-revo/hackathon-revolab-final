@@ -20,7 +20,7 @@ from .prompts import LANGUAGE_NAMES, PERSONAS, PROMPTS
 from .rhetoric_analysis import analyze_structure
 from .leader_style import ORATORY_TARGETS, leader, leader_list, score_attempt
 
-app = FastAPI(title="Residuals — Revolab Speaking Coach")
+app = FastAPI(title="Residuals — speaking coach (hackathon project)")
 
 logger = logging.getLogger("speakup")
 
