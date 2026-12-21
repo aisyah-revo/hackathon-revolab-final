@@ -69,16 +69,20 @@ docker build -t residuals .
 docker run -p 7860:7860 -e REVOLAB_API_KEY=rvl_live_... residuals
 ```
 
-## Host it free (Hugging Face Space)
+## Host it free (Render)
 
-1. Create a new Space on huggingface.co, SDK **Docker**, hardware **CPU basic (free)**.
-2. In the Space's **Settings → Variables and secrets**, add the secret `REVOLAB_API_KEY`.
-3. Push this repo's app files to the Space (`Dockerfile`, `README.md`,
-   `pyproject.toml`, `uv.lock`, `.python-version`, `app/`). The YAML header
-   at the top of this README is the Space's config.
+1. Sign in to https://render.com with GitHub (free plan, no card).
+2. **New → Blueprint**, pick this repo and the `simple-web-app` branch. It
+   reads `render.yaml` and asks for `REVOLAB_API_KEY`; paste it there.
+3. Wait for the first build (~3 min). Your URL is `https://residuals-xxxx.onrender.com`.
 
-A free Space sleeps after 48 hours with no visitors and wakes on the next
-visit (about 30 s).
+A free Render service sleeps after 15 minutes with no visits and takes about
+a minute to wake. To keep it always up, add a free uptime monitor (for
+example UptimeRobot) that requests `/api/health` every 5 minutes. One
+always-on service fits in Render's 750 free hours a month.
+
+The same `Dockerfile` also runs as a Hugging Face Docker Space (the YAML
+header at the top of this README is its config), but those now need HF PRO.
 
 ## Environment
 

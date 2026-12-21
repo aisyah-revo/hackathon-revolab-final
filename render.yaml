@@ -1,0 +1,14 @@
+# Render Blueprint: one free Docker web service.
+# Render dashboard -> New -> Blueprint -> this repo, branch simple-web-app.
+services:
+  - type: web
+    name: residuals
+    runtime: docker
+    plan: free
+    branch: simple-web-app
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: REVOLAB_API_KEY
+        sync: false   # Render asks for the value when you create the Blueprint
