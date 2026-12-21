@@ -13,8 +13,13 @@ import re
 
 import requests
 
-VLLM_BASE_URL = os.environ.get("VLLM_BASE_URL", "http://localhost:8850")
+from . import rules
+
+# Optional. Unset (the default) means no LLM: content and structure are scored
+# by the rules in app/rules.py and model answers are switched off.
+VLLM_BASE_URL = os.environ.get("VLLM_BASE_URL", "").rstrip("/")
 VLLM_MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen3-8B")
+LLM_ENABLED = bool(VLLM_BASE_URL)
 
 _JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
 _THINK_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
@@ -42,6 +47,8 @@ FALLBACK = {
 
 
 def score_content(question: str, transcript: str, category: str = "", persona_tone: str = "") -> dict:
+    if not LLM_ENABLED:
+        return rules.score_content(question, transcript)
     if not transcript.strip():
         return {
             "structure": "low",
@@ -102,7 +109,7 @@ def score_content(question: str, transcript: str, category: str = "", persona_to
         raw = strip_thinking(resp.json()["choices"][0]["message"]["content"])
         match = _JSON_RE.search(raw)
         if not match:
-            return dict(FALLBACK)
+            return rules.score_content(question, transcript)
         parsed = json.loads(match.group(0))
 
         return {
@@ -113,7 +120,7 @@ def score_content(question: str, transcript: str, category: str = "", persona_to
             "tip": parsed.get("tip", FALLBACK["tip"]),
         }
     except Exception:
-        return dict(FALLBACK)
+        return rules.score_content(question, transcript)
 
 
 REPLY_FALLBACK = {
@@ -127,7 +134,7 @@ def suggest_reply(question: str, transcript: str, language: str = "en", category
     language — not generic advice, an actual example the learner can compare
     their own answer against. On request only (never blocks a submission);
     fails soft to a neutral note if the LLM is unreachable."""
-    if not question.strip():
+    if not LLM_ENABLED or not question.strip():
         return dict(REPLY_FALLBACK)
 
     lang_name = "Bahasa Malaysia" if language == "ms" else "English"

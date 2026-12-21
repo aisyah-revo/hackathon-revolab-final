@@ -13,15 +13,12 @@ real evidence.
 from __future__ import annotations
 
 import json
-import os
 import re
 
 import requests
 
-from .content_scoring import strip_thinking
-
-VLLM_BASE_URL = os.environ.get("VLLM_BASE_URL", "http://localhost:8850")
-VLLM_MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen3-8B")
+from . import rules
+from .content_scoring import LLM_ENABLED, VLLM_BASE_URL, VLLM_MODEL, strip_thinking
 
 _JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
 
@@ -52,6 +49,8 @@ def analyze_structure(transcript: str, speaker_label: str = "the speaker") -> di
     checked against the real transcript before being returned."""
     if not transcript or not transcript.strip():
         return {"techniques": [], "gaps": ["No speech was recognized to analyze."], "summary": ""}
+    if not LLM_ENABLED:
+        return rules.analyze_structure(transcript)
 
     prompt = (
         f"Transcript of {speaker_label}:\n\"{transcript}\"\n\n"
@@ -95,7 +94,7 @@ def analyze_structure(transcript: str, speaker_label: str = "the speaker") -> di
         raw = strip_thinking(resp.json()["choices"][0]["message"]["content"])
         match = _JSON_RE.search(raw)
         if not match:
-            return dict(FALLBACK)
+            return rules.analyze_structure(transcript)
         parsed = json.loads(match.group(0))
 
         transcript_lower = transcript.lower()
@@ -112,4 +111,4 @@ def analyze_structure(transcript: str, speaker_label: str = "the speaker") -> di
             "summary": parsed.get("summary", "") if isinstance(parsed.get("summary", ""), str) else "",
         }
     except Exception:
-        return dict(FALLBACK)
+        return rules.analyze_structure(transcript)

@@ -178,7 +178,6 @@
   </div>
   <div class="navlinks">
     <button class="navlink active" id="navHome">Practice</button>
-    <a class="navlink" href="/live.html">The Podium</a>
   </div>
 </nav>
 
@@ -217,7 +216,7 @@
         <button class="mode-card goal-card" data-goal="interview">
           <div class="icon" data-icon="clipboard"></div>
           <h2>Handle interview questions</h2>
-          <p>Three adaptive questions, scored like a real panel round.</p>
+          <p>Three interview questions, scored like a real panel round.</p>
         </button>
       </div>
     </div>
@@ -229,30 +228,9 @@
 <!-- ============ HOME ============ -->
 <div class="page hidden" id="homeView">
   <h1 class="h-hero">Practice speaking <em>out loud</em>,<br>and find out exactly what to fix.</h1>
-  <p class="sub">Drill the delivery — pace, fillers, hesitation, clarity — then stand up at The Podium and prove it live. Every answer you give is measured, and feeds one trajectory. Built on Revolab's Malaysian speech models.</p>
+  <p class="sub">Drill the delivery — pace, fillers, hesitation, clarity — and see exactly what to fix. Every answer you give is measured, and feeds one trajectory. Built on Revolab's Malaysian speech models.</p>
 
   <p class="baseline-hint hidden" id="baselineHint">New here? <button class="hint-btn" id="baselineBtn">Start with a 60-second baseline</button></p>
-
-  <div class="mode-grid">
-    <button class="mode-card featured" data-mode="muet_live">
-      <div class="feat-body">
-        <div class="feat-copy">
-          <span class="badge">they're waiting for you</span>
-          <div class="icon" data-icon="cap"></div>
-          <h2>The Podium</h2>
-          <p>The Toastmasters meeting that fits in your browser. Ahmad hosts and calls you to the floor with a Table Topic; speak for 1–2 minutes while Wei Ling and Ravi push back on your points — a real discussion, in their own Revolab voices. The meeting report counts and evaluates every word you said.</p>
-          <span class="feat-cta">Join the meeting</span>
-        </div>
-        <div class="feat-cast">
-          <div class="cast"><span class="cast-av" style="background:#C4883F">A</span><span><b>Ahmad</b><small>Toastmaster of the Evening</small></span></div>
-          <div class="cast"><span class="cast-av" style="background:#C0398C">W</span><span><b>Wei Ling</b><small>Ah-Counter</small></span></div>
-          <div class="cast"><span class="cast-av" style="background:#3D8F7A">R</span><span><b>Ravi</b><small>Evaluator</small></span></div>
-          <div class="cast cast-you"><span class="cast-av" style="background:#2E7D5B">Y</span><span><b>You</b><small>Table Topics speaker</small></span></div>
-        </div>
-      </div>
-    </button>
-
-  </div>
 
   <div class="card hidden" id="progressCard" style="margin-top:28px;">
     <div class="section-head">
@@ -270,17 +248,16 @@
   </div>
 
   <div class="drills-head">
-    <span class="section-title">Build what the room measures</span>
+    <span class="section-title">Pick a drill</span>
     <span class="muted">every attempt feeds the same trajectory</span>
   </div>
-  <p class="muted" style="margin-top:8px; margin-bottom:16px; max-width:60ch;">Solo drills — practice alone first, then take what you build here up to <b>The Podium</b> above.</p>
 
   <div class="mode-grid" id="drillsGrid" style="margin-top:14px;">
     <button class="mode-card" data-mode="session">
       <span class="badge">3 questions</span>
       <div class="icon" data-icon="clipboard"></div>
       <h2>Mock interview</h2>
-      <p>Three questions with adaptive follow-ups that quote what you actually said, then a scored report card you can export.</p>
+      <p>Three interview questions, then a scored report card you can export.</p>
     </button>
 
     <button class="mode-card" data-mode="bm_lisan">
@@ -543,14 +520,21 @@ function replyBlockHtml(d){
 
 /* includeCritique=false where structural critique is already shown eagerly
    above (the world-leader mimic report) — avoids showing it twice. */
+/* model answers need an LLM; the server says whether it has one */
+let LLM_ON=false;
+fetch('/api/config').then(r=>r.json()).then(c=>{ LLM_ON=!!c.llm; }).catch(()=>{});
+
 async function fetchModelAnswer(btn, box, ctx, includeCritique=true){
-  if(!ctx || !ctx.question){ return; }
+  if(!ctx || (!ctx.question && LLM_ON)){ return; }
+  if(!LLM_ON && !includeCritique){ return; }
   btn.disabled=true; btn.textContent=includeCritique?'Critiquing your answer…':'Thinking of a model answer…';
   try{
     const f1=new FormData();
     f1.append('question',ctx.question); f1.append('transcript',ctx.transcript||'');
     f1.append('language',ctx.language||'en'); f1.append('category',ctx.category||'');
-    const replyPromise=fetch('/api/suggest-reply',{method:'POST',body:f1}).then(r=>r.json());
+    const replyPromise=LLM_ON
+      ? fetch('/api/suggest-reply',{method:'POST',body:f1}).then(r=>r.json())
+      : Promise.resolve(null);
 
     let d, s=null;
     if(includeCritique){
@@ -562,10 +546,10 @@ async function fetchModelAnswer(btn, box, ctx, includeCritique=true){
     }
 
     box.innerHTML = includeCritique
-      ? `<div>${critiqueBlockHtml(s)}</div><div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--rule);">${replyBlockHtml(d)}</div>`
+      ? `<div>${critiqueBlockHtml(s)}</div>` + (d ? `<div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--rule);">${replyBlockHtml(d)}</div>` : '')
       : replyBlockHtml(d);
     box.classList.remove('hidden');
-    if(d.suggested_reply || includeCritique) btn.classList.add('hidden');
+    if(includeCritique || (d && d.suggested_reply)) btn.classList.add('hidden');
     else{ btn.disabled=false; btn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again'; }
   }catch(e){
     btn.disabled=false; btn.innerHTML='<span class="btn-icon" data-icon="spark"></span> Try again';
@@ -588,6 +572,11 @@ const NEXT_ACTIONS={
 const FOCUS_LABELS={pacing:'pacing', fillers:'filler words', hesitation:'hesitation pauses', clarity:'clarity', content:'content'};
 
 const $ = id => document.getElementById(id);
+/* one random id per browser: history on the server is scoped to it, so on a
+   public deployment visitors never see each other's attempts */
+const CLIENT_ID = localStorage.getItem('residuals_client') || (()=>{
+  const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random().toString(16).slice(2));
+  localStorage.setItem('residuals_client', id); return id; })();
 const onboardView=$('onboardView'), homeView=$('homeView'), sessionView=$('sessionView'), reportView=$('reportView'), speechView=$('speechView');
 const langPillsEl=$('langPills'), progressRow=$('progressRow');
 const questionText=$('questionText'), categoryChip=$('categoryChip'), langHint=$('langHint');
@@ -613,7 +602,6 @@ function stopTalking(){ clearInterval(talkInterval); talkInterval=null; applyMou
 function show(view){ [onboardView,homeView,sessionView,reportView,speechView].forEach(v=>v.classList.add('hidden')); view.classList.remove('hidden'); window.scrollTo(0,0); }
 document.querySelectorAll('.mode-card').forEach(card=>{
   card.onclick=()=>{ const m=card.dataset.mode;
-    if(m==='muet_live'){ window.location.href='/live.html'; return; }
     if(m==='speech_analysis'){ show(speechView); return; }
     if(m==='bm_lisan'){ show(sessionView); startMode(m, BM_THEMES[Math.floor(Math.random()*BM_THEMES.length)].id); return; }
     show(sessionView); startMode(m); };
@@ -786,6 +774,7 @@ async function submitAttempt(blob){
   f.append('mode',mode);
   f.append('language', currentLanguage);
   f.append('persona',currentPersona);
+  f.append('client_id',CLIENT_ID);
   try{
     const res=await fetch('/api/practice',{method:'POST',body:f});
     if(!res.ok) throw new Error('failed');
@@ -1002,7 +991,7 @@ async function loadClosing(){
 /* ---------- progress across sessions ---------- */
 async function loadHistory(){
   try{
-    const h=await (await fetch('/api/history')).json();
+    const h=await (await fetch('/api/history?client_id='+encodeURIComponent(CLIENT_ID))).json();
     renderProgress(h);
     return h;
   }catch(e){ return null; }
@@ -1284,7 +1273,7 @@ async function loadRandomTopic(){
 function renderMimicReport(d){
   $('mimicMetricGrid').innerHTML=deliveryMetricGrid(d);
   $('mimicMetricGrid').classList.remove('hidden');
-  if(d.tokens && d.tokens.length){
+  if(d.tokens && d.tokens.length && LLM_ON){
     $('mimicModelRow').classList.remove('hidden');
     $('mimicModelBtn').onclick=()=>fetchModelAnswer($('mimicModelBtn'), $('mimicModelBox'), {
       question: lastTopic ? lastTopic.question : '', transcript: d.transcript||'',
@@ -1301,6 +1290,7 @@ async function submitMimicAttempt(blob){
   f.append('mode','speech_mimic');
   f.append('language', currentLanguage);
   f.append('persona',currentPersona);
+  f.append('client_id',CLIENT_ID);
   try{
     const res=await fetch('/api/practice',{method:'POST',body:f});
     if(!res.ok) throw new Error('failed');

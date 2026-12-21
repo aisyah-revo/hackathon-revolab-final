@@ -1,0 +1,10 @@
+.git
+.venv
+data
+deck
+tools
+.impeccable
+*.mp4
+*.pdf
+*.png
+.env

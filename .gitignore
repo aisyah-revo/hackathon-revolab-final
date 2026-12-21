@@ -17,3 +17,4 @@ wheels/
 vllm.log
 *.log
 data/opener_cache/
+data/

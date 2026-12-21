@@ -1,9 +1,5 @@
-import datetime
-import json
 import logging
-import os
 import random
-import uuid
 
 from dotenv import load_dotenv
 
@@ -12,15 +8,14 @@ load_dotenv()
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from livekit import api as lk_api
 from pydantic import BaseModel
 
 from . import revolab_client
 from .analytics import analyze_delivery, build_feedback_text
-from .content_scoring import score_content, suggest_reply
+from .content_scoring import LLM_ENABLED, score_content, suggest_reply
 from .conversation import generate_followup, generate_session_summary
 from .history import get_history, record_attempt
-from .discussion import TABLE_TOPICS, generate_opener, meeting_brief, topic_for
+from .topics import TABLE_TOPICS, topic_for
 from .prompts import LANGUAGE_NAMES, PERSONAS, PROMPTS
 from .rhetoric_analysis import analyze_structure
 from .leader_style import ORATORY_TARGETS, leader, leader_list, score_attempt
@@ -31,26 +26,8 @@ logger = logging.getLogger("speakup")
 
 _voices_cache: list[dict] | None = None
 
-
-@app.on_event("startup")
-def _prewarm_openers() -> None:
-    """Pre-generate the Toastmaster's opener for every topic x language so a
-    meeting can always start with the host's voice, even if vLLM is hung on
-    a shared GPU or Revolab TTS blips at that exact moment. Background
-    thread: startup must not block on 8 LLM+TTS round trips."""
-    import threading
-
-    def _warm() -> None:
-        for idx in range(len(TABLE_TOPICS)):
-            for lang in ("ms", "en"):
-                try:
-                    done = generate_opener(idx, lang)
-                    logger.info("opener cache %s/%s: %s", lang, idx, "ready" if done else "FAILED")
-                except Exception:
-                    logger.exception("opener prewarm failed for %s/%s", lang, idx)
-
-    threading.Thread(target=_warm, name="opener-prewarm", daemon=True).start()
-
+MAX_SPEAK_CHARS = 1200          # longest line the app itself speaks is ~600
+MAX_AUDIO_BYTES = 10 * 1024 * 1024  # ~10 min of webm/opus; answers are 1-2 min
 
 
 def _get_voices() -> list[dict]:
@@ -85,71 +62,15 @@ def _voice_id(persona: str, language: str) -> str:
     raise HTTPException(500, "No voices available on this account")
 
 
-@app.post("/api/livekit-token")
-def api_livekit_token(persona: str = "coach", language: str = "en", mode: str = "coach", topic: int | None = None):
-    """Mints a LiveKit token that also dispatches our real-time voice agent
-    (app/live_agent.py, worker name "speakup-coach") into a fresh room, so the
-    browser can join and immediately start a live, continuous conversation —
-    no push-to-talk. persona/language ride along as room-agent-dispatch
-    metadata so the agent picks the right voice and instructions."""
-    lk_url = os.environ["LIVEKIT_URL"]
-    api_key = os.environ["LIVEKIT_API_KEY"]
-    api_secret = os.environ["LIVEKIT_API_SECRET"]
+@app.get("/api/config")
+def api_config():
+    """What this deployment can do — the page hides model answers without an LLM."""
+    return {"llm": LLM_ENABLED}
 
-    room_name = f"speakup-{uuid.uuid4().hex[:10]}"
-    identity = f"user-{uuid.uuid4().hex[:8]}"
 
-    # For the club meeting the Table Topic is chosen here, not in the agent,
-    # so the agenda card the learner reads on screen is guaranteed to be the
-    # same topic the club speaks to — in the room's language. An explicit
-    # ?topic= pins it (teacher deep links: /live.html?topic=2&language=ms).
-    is_club = mode in ("club", "discussion")
-    if is_club:
-        topic_index = topic if topic is not None else random.randrange(len(TABLE_TOPICS))
-    else:
-        topic_index = 0
-    dispatch_metadata = {"persona": persona, "language": language, "mode": "club" if is_club else mode}
-    if is_club:
-        dispatch_metadata["topic_index"] = topic_index
-
-    token = (
-        lk_api.AccessToken(api_key, api_secret)
-        .with_identity(identity)
-        .with_name("You")
-        .with_ttl(datetime.timedelta(minutes=30))
-        .with_grants(
-            lk_api.VideoGrants(
-                room_join=True,
-                room=room_name,
-                can_publish=True,
-                can_subscribe=True,
-                can_publish_data=True,
-            )
-        )
-        .with_room_config(
-            lk_api.RoomConfiguration(
-                agents=[
-                    lk_api.RoomAgentDispatch(
-                        agent_name="speakup-coach",
-                        metadata=json.dumps(dispatch_metadata),
-                    )
-                ]
-            )
-        )
-    )
-
-    payload = {
-        "server_url": lk_url,
-        "room_name": room_name,
-        "participant_token": token.to_jwt(),
-        "mode": mode,
-    }
-
-    if is_club:
-        topic = topic_for(topic_index, language)
-        payload["meeting"] = meeting_brief(topic, language)
-
-    return payload
+@app.get("/api/health")
+def api_health():
+    return {"ok": True}
 
 
 @app.get("/api/languages")
@@ -205,6 +126,10 @@ def api_speak(text: str, language: str = "en", persona: str = "coach", output_fo
     starts playing as Revolab produces it (stream=True upstream) instead of
     waiting for the whole clip, so this is a real endpoint, not a demo trick.
     """
+    # Public deployment: every call spends Revolab credits, so this must not
+    # double as an open TTS proxy for arbitrary long text.
+    if len(text) > MAX_SPEAK_CHARS:
+        raise HTTPException(413, f"Text too long (max {MAX_SPEAK_CHARS} characters).")
     voice_id = _voice_id(persona, language)
     media_type = "audio/wav" if output_format == "wav" else "audio/mpeg"
 
@@ -229,13 +154,18 @@ async def api_practice(
     language: str = Form("en"),
     persona: str = Form("coach"),
     mode: str = Form("practice"),
+    client_id: str = Form(""),
 ):
     """language is used as an STT hint when given. Either way, every
     downstream step — filler-word list, content-scoring language, TTS voice —
     uses the language Revolab STT actually detected, never the hint, so a
     hint mismatch degrades transcription accuracy at worst, never correctness
     of the feedback."""
-    audio_bytes = await audio.read()
+    audio_bytes = await audio.read(MAX_AUDIO_BYTES + 1)
+    if len(audio_bytes) > MAX_AUDIO_BYTES:
+        raise HTTPException(413, "Recording too long.")
+    if not audio_bytes:
+        raise HTTPException(400, "Empty recording.")
     stt_result = revolab_client.transcribe(
         audio_bytes=audio_bytes,
         filename=audio.filename or "attempt.webm",
@@ -263,6 +193,7 @@ async def api_practice(
     overall_score = round((delivery + content["content_score"]) / 2)
 
     record_attempt(
+        client_id=client_id,
         mode=mode,
         language=detected_language,
         question=question,
@@ -355,12 +286,23 @@ def api_random_topic(language: str = "en"):
     return topic_for(idx, language)
 
 
+@app.post("/api/analyze-structure")
+async def api_analyze_structure(
+    transcript: str = Form(""),
+    speaker_label: str = Form("you"),
+):
+    """Named rhetorical techniques in the learner's own transcript, each backed
+    by a verbatim quote, plus the biggest structural gap. Called by the
+    'critique + model answer' button on every report."""
+    return analyze_structure(transcript, speaker_label=speaker_label or "you")
+
+
 @app.get("/api/history")
-def api_history():
+def api_history(client_id: str = ""):
     """Every scored answer this student has given, plus the band-trajectory
     aggregate the home screen draws. Empty list on first run — the progress
     card simply stays hidden."""
-    return get_history()
+    return get_history(client_id)
 
 
 class SessionResultItem(BaseModel):

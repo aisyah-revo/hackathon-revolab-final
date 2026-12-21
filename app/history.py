@@ -1,6 +1,9 @@
 """Session history — every scored answer is persisted to a local SQLite file so
 the student can see their band trajectory across sessions, not just one report.
 
+Rows are keyed by a random per-browser id (made in localStorage by the page),
+so on a public deployment each visitor only ever sees their own attempts.
+
 Deliberately stdlib-only (sqlite3): no new dependency, and the database is a
 single file under data/ that survives restarts. History is a nice-to-have, so
 every call fails soft — a persistence problem must never break practice."""
@@ -9,11 +12,12 @@ import os
 import sqlite3
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(_PROJECT_ROOT, "data", "speakup.db")
+DB_PATH = os.environ.get("HISTORY_DB", os.path.join(_PROJECT_ROOT, "data", "speakup.db"))
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS attempts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  client_id TEXT NOT NULL DEFAULT '',
   ts TEXT NOT NULL,
   mode TEXT NOT NULL,
   language TEXT NOT NULL,
@@ -46,11 +50,15 @@ def _connect() -> sqlite3.Connection:
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.execute(_SCHEMA)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(attempts)")}
+    if "client_id" not in cols:  # databases made before per-browser history
+        conn.execute("ALTER TABLE attempts ADD COLUMN client_id TEXT NOT NULL DEFAULT ''")
     return conn
 
 
 def record_attempt(
     *,
+    client_id: str,
     mode: str,
     language: str,
     question: str,
@@ -62,13 +70,17 @@ def record_attempt(
     score: int,
     detected_language: str,
 ) -> None:
+    client_id = (client_id or "")[:64]
+    if not client_id:
+        return  # no browser id: nobody could ever read this row back
     try:
         with _connect() as conn:
             conn.execute(
-                "INSERT INTO attempts (ts, mode, language, question, wpm, filler_count,"
+                "INSERT INTO attempts (client_id, ts, mode, language, question, wpm, filler_count,"
                 " clarity_pct, pause_count, content_score, score, detected_language)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
+                    client_id,
                     datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                     mode,
                     language,
@@ -86,16 +98,20 @@ def record_attempt(
         pass  # history must never break the practice flow
 
 
-def get_history(limit: int = 60) -> dict:
+def get_history(client_id: str, limit: int = 60) -> dict:
     """Recent attempts plus the aggregate the trajectory card needs.
     recent_avg/first_avg each average up to 3 answers so one lucky or unlucky
     answer doesn't swing the trend line."""
+    client_id = (client_id or "")[:64]
+    if not client_id:
+        return {"attempts": [], "total": 0}
     try:
         with _connect() as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 "SELECT ts, mode, language, wpm, filler_count, clarity_pct, pause_count,"
-                " content_score, score FROM attempts ORDER BY id ASC"
+                " content_score, score FROM attempts WHERE client_id = ? ORDER BY id ASC",
+                (client_id,),
             ).fetchall()
     except Exception:
         rows = []

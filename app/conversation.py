@@ -13,7 +13,7 @@ import re
 
 import requests
 
-from .content_scoring import VLLM_BASE_URL, VLLM_MODEL, strip_thinking
+from .content_scoring import LLM_ENABLED, VLLM_BASE_URL, VLLM_MODEL, strip_thinking
 from .prompts import PROMPTS
 
 _JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
@@ -32,7 +32,7 @@ def generate_followup(
     previous_transcript: str,
     persona_tone: str,
 ) -> dict:
-    if not previous_transcript.strip():
+    if not LLM_ENABLED or not previous_transcript.strip():
         return _fallback_question(language, category)
 
     lang_name = "Bahasa Malaysia" if language == "ms" else "English"
@@ -100,6 +100,8 @@ def generate_session_summary(
     )
 
     try:
+        if not LLM_ENABLED:
+            raise RuntimeError("no LLM configured")
         resp = requests.post(
             f"{VLLM_BASE_URL}/v1/chat/completions",
             json={
