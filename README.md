@@ -27,8 +27,8 @@ Drills:
 
 History stays per browser, so each visitor only sees their own progress.
 
-A personal hackathon project by Aisyah Razak (Revolites Hackathon 2026). It
-uses the Revolab speech API but is not an official Revolab product.
+A personal hackathon project (Revolites Hackathon 2026). It uses the Revolab
+speech API but is not an official Revolab product.
 
 This is the simple, single-process version of the hackathon entry. The
 live LiveKit "Podium" meeting and the GPU-hosted LLM were removed so it can
